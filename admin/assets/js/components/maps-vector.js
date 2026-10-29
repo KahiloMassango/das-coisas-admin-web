@@ -6,8 +6,8 @@ File: vector map js
 
 class VectorMap {
 
-
     initWorldMapMarker() {
+        if (!document.querySelector('#world-map-markers')) return;
         const map = new jsVectorMap({
             map: 'world',
             selector: '#world-map-markers',
@@ -43,77 +43,8 @@ class VectorMap {
         });
     }
 
-    initCanadaVectorMap() {
-        const map = new jsVectorMap({
-            map: 'canada',
-            selector: '#canada-vector-map',
-            zoomOnScroll: false,
-            regionStyle: {
-                initial: {
-                    fill: '#5B8DEC'
-                }
-            }
-        });
-    }
-
-    initRussiaVectorMap() {
-        const map = new jsVectorMap({
-            map: 'russia',
-            selector: '#russia-vector-map',
-            zoomOnScroll: false,
-            regionStyle: {
-                initial: {
-                    fill: '#5d7186'
-                }
-            }
-        });
-    }
-
-    initIraqVectorMap() {
-        const map = new jsVectorMap({
-            map: 'iraq',
-            selector: '#iraq-vector-map',
-            zoomOnScroll: false,
-            regionStyle: {
-                initial: {
-                    fill: '#20c8e9'
-                }
-            }
-        });
-    }
-
-    initSpainVectorMap() {
-        const map = new jsVectorMap({
-            map: 'spain',
-            selector: '#spain-vector-map',
-            zoomOnScroll: false,
-            regionStyle: {
-                initial: {
-                    fill: '#ffe381'
-                }
-            }
-        });
-    }
-
-    initUsaVectorMap() {
-        const map = new jsVectorMap({
-            map: 'us_merc_en',
-            selector: '#usa-vector-map',
-            regionStyle: {
-                initial: {
-                    fill: '#ffe381'
-                }
-            }
-        });
-    }
-
     init() {
         this.initWorldMapMarker();
-        this.initCanadaVectorMap();
-        this.initRussiaVectorMap();
-        this.initIraqVectorMap();
-        this.initSpainVectorMap();
-        // this.initUsaVectorMap();
     }
 
 }
