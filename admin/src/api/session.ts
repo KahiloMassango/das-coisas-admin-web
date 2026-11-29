@@ -58,6 +58,16 @@ export function setSession(session: Session | null) {
   listeners.forEach((l) => l(session))
 }
 
+// Another tab logged in, refreshed (rotating the refresh token) or logged out: adopt its session so this
+// tab never replays a refresh token that has already been rotated away.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key !== STORAGE_KEY && e.key !== null) return
+    current = load()
+    listeners.forEach((l) => l(current))
+  })
+}
+
 export function sessionFromAuth(auth: AuthResponse): Session {
   return { accessToken: auth.accessToken, refreshToken: auth.refreshToken, user: auth.user }
 }

@@ -97,6 +97,33 @@ describe('request', () => {
     expect(getSession()?.refreshToken).toBe('refresh-1')
   })
 
+  it('keeps the session rotated by another tab when its own stale refresh token is rejected', async () => {
+    fetchMock.mockImplementation(async (input, init) => {
+      if (String(input).endsWith('/auth/refresh')) {
+        // Meanwhile another tab rotated the pair (delivered here through the storage event).
+        setSession({ accessToken: 'access-3', refreshToken: 'refresh-3', user })
+        return fail(401, 'UNAUTHENTICATED')
+      }
+      const auth = ((init?.headers ?? {}) as Record<string, string>).Authorization
+      return auth === 'Bearer access-3' ? ok({ done: true }) : fail(401, 'UNAUTHENTICATED')
+    })
+    await expect(request('/admin/a')).resolves.toEqual({ done: true })
+    expect(getSession()?.refreshToken).toBe('refresh-3')
+  })
+
+  it('retries with a token another tab already refreshed instead of rotating again', async () => {
+    fetchMock.mockImplementation(async (_input, init) => {
+      const auth = ((init?.headers ?? {}) as Record<string, string>).Authorization
+      if (auth === 'Bearer access-1') {
+        setSession({ accessToken: 'access-3', refreshToken: 'refresh-3', user })
+        return fail(401, 'UNAUTHENTICATED')
+      }
+      return ok({ done: true })
+    })
+    await expect(request('/admin/a')).resolves.toEqual({ done: true })
+    expect(fetchMock.mock.calls.some(([u]) => String(u).endsWith('/auth/refresh'))).toBe(false)
+  })
+
   it('notifies the password-change handler on 403 PASSWORD_CHANGE_REQUIRED', async () => {
     const handler = vi.fn()
     setPasswordChangeHandler(handler)

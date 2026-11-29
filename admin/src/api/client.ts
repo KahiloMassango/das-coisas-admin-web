@@ -108,15 +108,20 @@ async function refreshAccessToken(): Promise<string | null> {
   const session = getSession()
   if (!session) return null
   if (!refreshing) {
+    const usedRefreshToken = session.refreshToken
     refreshing = (async () => {
       try {
-        const res = await send('/auth/refresh', { method: 'POST', body: { refreshToken: session.refreshToken } }, null)
+        const res = await send('/auth/refresh', { method: 'POST', body: { refreshToken: usedRefreshToken } }, null)
         const auth = await parse<AuthResponse>(res)
         setSession(sessionFromAuth(auth))
         return auth.accessToken
       } catch (err) {
-        // Offline: keep the session so the next attempt can refresh. Rejected refresh token: end it.
+        // Offline: keep the session so the next attempt can refresh.
         if (err instanceof ApiError && err.code === 'NETWORK_ERROR') throw err
+        // Another tab rotated the pair while we were waiting: our token was stale, theirs is good.
+        const latest = getSession()
+        if (latest && latest.refreshToken !== usedRefreshToken) return latest.accessToken
+        // Rejected refresh token: end the session.
         setSession(null)
         return null
       } finally {
@@ -132,7 +137,9 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
   const token = useAuth ? (getSession()?.accessToken ?? null) : null
   let res = await send(path, opts, token)
   if (res.status === 401 && useAuth && getSession()) {
-    const newToken = await refreshAccessToken()
+    // Another tab may already have refreshed: retry with its token before rotating again.
+    const latest = getSession()?.accessToken ?? null
+    const newToken = latest && latest !== token ? latest : await refreshAccessToken()
     if (!newToken) throw new ApiError('UNAUTHENTICATED', 401, 'A sessão expirou. Inicie sessão novamente.')
     res = await send(path, opts, newToken)
   }
