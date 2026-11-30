@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-AO" data-bs-theme="light" data-topbar-color="light" data-menu-color="dark" data-menu-size="default">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Loja das Coisas · Backoffice</title>
+    <script>
+      // Apply the saved theme before first paint to avoid a light/dark flash.
+      try {
+        var t = localStorage.getItem('ldc-admin-theme');
+        if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-bs-theme', t);
+        if (window.innerWidth <= 1140) document.documentElement.setAttribute('data-menu-size', 'hidden');
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
