@@ -32,6 +32,14 @@ The backend has no CORS configuration, so serve `dist/` from the same origin as 
 the same reverse proxy, with `/api` and `/clients` routed to Spring Boot and every other path falling back to
 `index.html`). If the API lives elsewhere, set `VITE_API_BASE_URL` at build time and enable CORS in the backend.
 
+### Dokploy
+
+Use **Build Type: `Dockerfile`** (default path `Dockerfile`, container port `80`).
+
+- **Runtime environment variable**: `API_PROXY_TARGET` (default: `https://dascoisas.turango.app`, without a trailing slash) — Nginx proxies `/api` and `/clients` to this upstream so requests stay same-origin without CORS.
+- **Health check path**: `/healthz`
+- **Optional build argument**: `VITE_API_BASE_URL` — only needed if calling a CORS-enabled backend directly instead of using the built-in Nginx proxy.
+
 ## Layout
 
 ```

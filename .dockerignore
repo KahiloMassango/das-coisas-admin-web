@@ -1,0 +1,12 @@
+node_modules
+dist
+.git
+.DS_Store
+*.log
+.env
+.env.*
+coverage
+.vscode
+.idea
+pnpm-lock.yaml
+*.md
