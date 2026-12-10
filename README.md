@@ -1,7 +1,7 @@
 # Loja das Coisas — Admin Web
 
-Platform backoffice (spec §18.2) for the `das-coisas-backend` API. React 19 + TypeScript + Vite, React Router,
-TanStack Query, styled with the Larkon theme CSS. The UI text is in pt-AO.
+Platform backoffice (spec §18.2) for the `das-coisas-backend` API. Vue 3 + Vanilla JavaScript + Vite, Vue Router,
+TanStack Vue Query, styled with the Larkon theme CSS. The UI text is in pt-AO.
 
 See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for the architecture, page/endpoint map and backend gaps.
 
@@ -22,10 +22,9 @@ Point the proxy at another backend with `VITE_API_PROXY_TARGET=http://host:8080 
 | Command | What it does |
 | :--- | :--- |
 | `npm run dev` | Dev server with API proxy |
-| `npm run typecheck` | Strict TypeScript check |
-| `npm run lint` | oxlint |
+| `npm run lint` | oxlint (Vue plugin) |
 | `npm test` | Vitest unit tests |
-| `npm run build` | Typecheck + production build into `dist/` |
+| `npm run build` | Production build into `dist/` |
 
 ## Deploying
 
