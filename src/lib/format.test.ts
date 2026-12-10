@@ -3,10 +3,14 @@ import {
   businessDateToInstant,
   formatDate,
   formatDuration,
+  formatIban,
   formatMoney,
   formatPercent,
   instantToLocalInput,
+  isValidAngolanIban,
   localInputToInstant,
+  normalizeIban,
+  sumMoney,
 } from './format'
 import { statusLabel, weekdayLabel } from './labels'
 
@@ -67,5 +71,24 @@ describe('labels', () => {
   it('uses ISO weekdays (1 = Monday)', () => {
     expect(weekdayLabel(1)).toBe('Segunda')
     expect(weekdayLabel(7)).toBe('Domingo')
+  })
+})
+
+describe('Angolan IBAN & money summation', () => {
+  it('normalizes and formats Angolan IBANs in groups of 4', () => {
+    expect(normalizeIban('ao06 0006 0000 1234 5678 9012 3')).toBe('AO06000600001234567890123')
+    expect(formatIban('ao06000600001234567890123')).toBe('AO06 0006 0000 1234 5678 9012 3')
+    expect(formatIban(null)).toBe('—')
+  })
+
+  it('validates AO06 + 21 digits', () => {
+    expect(isValidAngolanIban('AO06 0006 0000 1234 5678 9012 3')).toBe(true)
+    expect(isValidAngolanIban('AO06123')).toBe(false)
+    expect(isValidAngolanIban('PT50000201231234567890154')).toBe(false)
+  })
+
+  it('sums money strings in integer cents without float drift', () => {
+    expect(sumMoney(['100.10', '200.20', '0.30'])).toBe('300.60')
+    expect(sumMoney([])).toBe('0.00')
   })
 })

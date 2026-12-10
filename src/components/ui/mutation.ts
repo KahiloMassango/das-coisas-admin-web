@@ -12,6 +12,8 @@ interface Options<TData, TVars> {
   onError?: (error: unknown, vars: TVars) => void
   /** Show a toast on error. Disable when the error is rendered inline (forms, modals). */
   toastErrors?: boolean
+  /** Auto-invalidate queries and show toast on CONCURRENT_MODIFICATION (default true). Set false for forms that render <ConflictBanner>. */
+  refreshOnConflict?: boolean
 }
 
 const REFRESH_ON = new Set(['CONCURRENT_MODIFICATION', 'INVALID_STATUS_TRANSITION'])
@@ -29,10 +31,12 @@ export function useApiMutation<TVars, TData = unknown>(fn: (vars: TVars) => Prom
       opts.onSuccess?.(data, vars)
     },
     onError: (err, vars) => {
-      const conflict = err instanceof ApiError && REFRESH_ON.has(err.code)
+      const isConcurrentConflict = err instanceof ApiError && err.code === 'CONCURRENT_MODIFICATION'
+      const suppressConflictAutoRefresh = isConcurrentConflict && opts.refreshOnConflict === false
+      const conflict = !suppressConflictAutoRefresh && err instanceof ApiError && REFRESH_ON.has(err.code)
       if (conflict) invalidate()
       // Conflicts refetch the entity (keyed forms remount), so always surface them in a toast as well.
-      if (opts.toastErrors || conflict) toast.push(errorMessage(err), 'danger')
+      if ((opts.toastErrors && !suppressConflictAutoRefresh) || conflict) toast.push(errorMessage(err), 'danger')
       opts.onError?.(err, vars)
     },
   })

@@ -30,6 +30,10 @@ const MerchantDetailPage = page(() => import('./features/merchants/MerchantDetai
 const CouriersPage = page(() => import('./features/couriers/CouriersPage'), 'CouriersPage')
 const CourierDetailPage = page(() => import('./features/couriers/CourierDetailPage'), 'CourierDetailPage')
 const BuyersPage = page(() => import('./features/buyers/BuyersPage'), 'BuyersPage')
+const UsersPage = page(() => import('./features/users/UsersPage'), 'UsersPage')
+const UserDetailPage = page(() => import('./features/users/UserDetailPage'), 'UserDetailPage')
+const PushCampaignsPage = page(() => import('./features/engagement/PushCampaignsPage'), 'PushCampaignsPage')
+const InAppMessagesPage = page(() => import('./features/engagement/InAppMessagesPage'), 'InAppMessagesPage')
 const DeliveriesPage = page(() => import('./features/deliveries/DeliveriesPage'), 'DeliveriesPage')
 const DeliveryDetailPage = page(() => import('./features/deliveries/DeliveryDetailPage'), 'DeliveryDetailPage')
 const DeliverySettingsPage = page(() => import('./features/settings/DeliverySettingsPage'), 'DeliverySettingsPage')
@@ -80,7 +84,11 @@ export function App() {
                     <Route path="merchants/:id" element={<MerchantDetailPage />} />
                     <Route path="couriers" element={<CouriersPage />} />
                     <Route path="couriers/:id" element={<CourierDetailPage />} />
+                    <Route path="users" element={<UsersPage />} />
+                    <Route path="users/:id" element={<UserDetailPage />} />
                     <Route path="buyers" element={<BuyersPage />} />
+                    <Route path="engagement/push" element={<PushCampaignsPage />} />
+                    <Route path="engagement/in-app" element={<InAppMessagesPage />} />
                     <Route path="catalog/categories" element={<CategoriesPage />} />
                     <Route path="catalog/attributes" element={<AttributesPage />} />
                     <Route path="coupons" element={<CouponsPage />} />

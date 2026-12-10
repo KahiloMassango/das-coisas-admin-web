@@ -7,11 +7,12 @@ import { hasRole } from '../../api/session'
 import type { MerchantDetail, MerchantStatus } from '../../api/types'
 import { useAuth } from '../../auth/context'
 import { ConfirmModal, Modal } from '../../components/ui/Modal'
-import { Card, ErrorAlert, Icon, KeyValue, Loading, PageTitle, StatusBadge } from '../../components/ui/basics'
+import { Badge, Card, CopyButton, ErrorAlert, Icon, KeyValue, Loading, PageTitle, StatusBadge } from '../../components/ui/basics'
 import { inputCls } from '../../components/ui/helpers'
 import { useApiMutation } from '../../components/ui/mutation'
-import { formatDateTime, formatPercent, fullName, toNumber } from '../../lib/format'
+import { formatDateTime, formatIban, formatPercent, fullName, normalizeIban, toNumber } from '../../lib/format'
 import { personTypeLabel, weekdayLabel } from '../../lib/labels'
+import { MerchantEditModal } from './MerchantEditModal'
 
 interface Transition {
   to: MerchantStatus
@@ -50,6 +51,7 @@ export function MerchantDetailPage() {
   const isSuper = hasRole(user, 'SUPER_USER')
   const [transition, setTransition] = useState<Transition | null>(null)
   const [commissionOpen, setCommissionOpen] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
 
   const query = useQuery({ queryKey: ['merchants', 'detail', id], queryFn: () => merchantsApi.get(id) })
 
@@ -77,12 +79,19 @@ export function MerchantDetailPage() {
           </span>
         }
         crumbs={[{ label: 'Painel', to: '/' }, { label: 'Lojas', to: '/merchants' }, { label: m.storeName }]}
-        actions={transitionsFor(m.status).map((t) => (
-          <button key={t.to} type="button" className={`btn btn-${t.tone}`} onClick={() => { statusMutation.reset(); setTransition(t) }}>
-            <Icon name={t.icon} className="me-1" />
-            {t.label}
-          </button>
-        ))}
+        actions={
+          <>
+            <button type="button" className="btn btn-primary" onClick={() => setEditOpen(true)}>
+              <Icon name="bx-edit" className="me-1" /> Editar loja
+            </button>
+            {transitionsFor(m.status).map((t) => (
+              <button key={t.to} type="button" className={`btn btn-${t.tone}`} onClick={() => { statusMutation.reset(); setTransition(t) }}>
+                <Icon name={t.icon} className="me-1" />
+                {t.label}
+              </button>
+            ))}
+          </>
+        }
       />
 
       {m.status === 'REJECTED' && m.rejectionReason && (
@@ -205,6 +214,24 @@ export function MerchantDetailPage() {
               {!isSuper && ' Apenas super utilizadores podem alterar a comissão.'}
             </p>
           </Card>
+          <Card
+            title="Dados Bancários (IBAN)"
+            actions={
+              m.iban ? (
+                <CopyButton value={normalizeIban(m.iban)} label="Copiar IBAN" />
+              ) : (
+                <Badge tone="warning">IBAN não configurado</Badge>
+              )
+            }
+          >
+            <KeyValue
+              items={[
+                ['IBAN', m.iban ? <code key="iban">{formatIban(m.iban)}</code> : '—'],
+                ['Titular da conta', m.ibanHolderName],
+                ['Banco', m.bankName],
+              ]}
+            />
+          </Card>
           <Card title="Responsável">
             <KeyValue
               items={[
@@ -225,7 +252,7 @@ export function MerchantDetailPage() {
             </div>
           </Card>
           <p className="text-muted fs-12">
-            Criada em {formatDateTime(m.createdAt)} · actualizada em {formatDateTime(m.updatedAt)}
+            Criada em {formatDateTime(m.createdAt)} · actualizada em {formatDateTime(m.updatedAt)} · v{m.version}
           </p>
         </div>
       </div>
@@ -245,6 +272,15 @@ export function MerchantDetailPage() {
       />
 
       {isSuper && <CommissionModal open={commissionOpen} merchant={m} onClose={() => setCommissionOpen(false)} />}
+      {editOpen && (
+        <MerchantEditModal
+          key={`${m.id}:${m.version}`}
+          open={editOpen}
+          merchant={m}
+          onClose={() => setEditOpen(false)}
+          onReload={() => void query.refetch()}
+        />
+      )}
     </>
   )
 }

@@ -10,10 +10,13 @@ import { useApiMutation } from '../../components/ui/mutation'
 import { formatDateTime, fullName } from '../../lib/format'
 import { statusMaps, vehicleLabel } from '../../lib/labels'
 import { DeliveryTable } from '../deliveries/DeliveryTable'
+import { EditCourierModal, ResetCourierPasswordModal } from './CourierModals'
 
 export function CourierDetailPage() {
   const { id = '' } = useParams()
   const [confirm, setConfirm] = useState<{ to: CourierStatus; force: boolean } | null>(null)
+  const [editOpen, setEditOpen] = useState(false)
+  const [resetPwdOpen, setResetPwdOpen] = useState(false)
   const [historyStatus, setHistoryStatus] = useState<DeliveryStatus | ''>('')
 
   const query = useQuery({ queryKey: ['couriers', 'detail', id], queryFn: () => couriersApi.get(id) })
@@ -58,15 +61,23 @@ export function CourierDetailPage() {
         }
         crumbs={[{ label: 'Painel', to: '/' }, { label: 'Estafetas', to: '/couriers' }, { label: c.firstName }]}
         actions={
-          c.status === 'ACTIVE' ? (
-            <button type="button" className="btn btn-danger" onClick={() => { mutation.reset(); setConfirm({ to: 'SUSPENDED', force: false }) }}>
-              <Icon name="bx-block" className="me-1" /> Suspender
+          <>
+            <button type="button" className="btn btn-primary" onClick={() => setEditOpen(true)}>
+              <Icon name="bx-edit" className="me-1" /> Editar Estafeta
             </button>
-          ) : (
-            <button type="button" className="btn btn-success" onClick={() => { mutation.reset(); setConfirm({ to: 'ACTIVE', force: false }) }}>
-              <Icon name="bx-play-circle" className="me-1" /> Reactivar
+            <button type="button" className="btn btn-soft-warning" onClick={() => setResetPwdOpen(true)}>
+              <Icon name="bx-key" className="me-1" /> Redefinir Senha
             </button>
-          )
+            {c.status === 'ACTIVE' ? (
+              <button type="button" className="btn btn-danger" onClick={() => { mutation.reset(); setConfirm({ to: 'SUSPENDED', force: false }) }}>
+                <Icon name="bx-block" className="me-1" /> Suspender
+              </button>
+            ) : (
+              <button type="button" className="btn btn-success" onClick={() => { mutation.reset(); setConfirm({ to: 'ACTIVE', force: false }) }}>
+                <Icon name="bx-play-circle" className="me-1" /> Reactivar
+              </button>
+            )}
+          </>
         }
       />
 
@@ -106,9 +117,27 @@ export function CourierDetailPage() {
       <div className="row">
         <div className="col-xl-4">
           <Card title="Dados">
+            <div className="d-flex align-items-center gap-3 mb-3">
+              {c.imageUrl ? (
+                <img src={c.imageUrl} alt="" className="avatar-md rounded-circle border object-fit-cover" />
+              ) : (
+                <div className="avatar-md rounded-circle bg-light d-flex align-items-center justify-content-center">
+                  <Icon name="bx-user" className="fs-24 text-muted" />
+                </div>
+              )}
+              <div className="min-w-0">
+                <div className="fw-semibold text-dark">{fullName(c.firstName, c.lastName)}</div>
+                <div className="d-flex flex-wrap gap-1 mt-1">
+                  <StatusBadge kind="active" value={c.isActive} />
+                  <span className="text-muted fs-12 ms-1">v{c.version}</span>
+                </div>
+              </div>
+            </div>
             <KeyValue
               items={[
                 ['Telefone', c.phoneNumber],
+                ['WhatsApp', c.whatsappNumber],
+                ['Email', c.email],
                 ['Veículo', vehicleLabel(c.vehicleType)],
                 ['Matrícula', c.vehiclePlate],
                 ['Criado em', formatDateTime(c.createdAt)],
@@ -174,6 +203,24 @@ export function CourierDetailPage() {
         onClose={() => setConfirm(null)}
         onConfirm={() => confirm && mutation.mutate({ to: confirm.to, force: confirm.force || activeConflict !== null })}
       />
+
+      {editOpen && (
+        <EditCourierModal
+          key={`${c.id}:${c.version}`}
+          open={editOpen}
+          courier={c}
+          onClose={() => setEditOpen(false)}
+          onReload={() => void query.refetch()}
+        />
+      )}
+      {resetPwdOpen && (
+        <ResetCourierPasswordModal
+          key={`pwd:${c.id}`}
+          open={resetPwdOpen}
+          courier={c}
+          onClose={() => setResetPwdOpen(false)}
+        />
+      )}
     </>
   )
 }

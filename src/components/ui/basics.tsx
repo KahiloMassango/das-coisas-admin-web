@@ -97,6 +97,21 @@ export function ErrorAlert({ error, onRetry }: { error: unknown; onRetry?: () =>
   )
 }
 
+export function ConflictBanner({ error, onReload }: { error: unknown; onReload: () => void }) {
+  if (!(error instanceof ApiError) || error.code !== 'CONCURRENT_MODIFICATION') return null
+  return (
+    <div className="alert alert-warning d-flex align-items-center justify-content-between gap-2 mb-3" role="alert">
+      <div className="d-flex align-items-center gap-2">
+        <Icon name="bx-error" className="fs-20" />
+        <span>Este registo foi alterado por outro utilizador. Recarregar?</span>
+      </div>
+      <button type="button" className="btn btn-sm btn-warning text-nowrap" onClick={onReload}>
+        <Icon name="bx-refresh" className="me-1" /> Recarregar
+      </button>
+    </div>
+  )
+}
+
 export function Pagination({
   page,
   totalPages,

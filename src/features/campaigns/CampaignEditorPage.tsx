@@ -1,13 +1,13 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { ApiError } from '../../api/client'
 import { campaignsApi } from '../../api/endpoints'
 import type { Campaign, CampaignValidation, LayoutVariant, PreviewResponse, ResolveParams, ValidationIssue } from '../../api/types'
 import { ConfirmModal } from '../../components/ui/Modal'
-import { Badge, Card, CopyButton, ErrorAlert, Icon, Loading, PageTitle, Spinner, StatusBadge, Tabs } from '../../components/ui/basics'
+import { Badge, Card, ConflictBanner, CopyButton, ErrorAlert, Icon, Loading, PageTitle, Spinner, StatusBadge, Tabs } from '../../components/ui/basics'
 import { useApiMutation } from '../../components/ui/mutation'
-import { formatDateTime, localInputToInstant } from '../../lib/format'
+import { formatDateTime, localInputToInstant, shortId } from '../../lib/format'
 import { sectionLabel, themeLabel, variantLabel } from '../../lib/labels'
 import { BannersEditor } from './BannersEditor'
 import { CampaignDetailsFields } from './CampaignDetailsForm'
@@ -20,6 +20,7 @@ export function CampaignEditorPage() {
   const navigate = useNavigate()
   const query = useQuery({ queryKey: ['campaigns', 'detail', id], queryFn: () => campaignsApi.get(id) })
   const [validation, setValidation] = useState<CampaignValidation | null>(null)
+  const [liveErrors, setLiveErrors] = useState<ValidationIssue[] | null>(null)
   const [confirm, setConfirm] = useState<'publish' | 'archive' | null>(null)
   const [openedAt] = useState(() => Date.now())
 
@@ -55,7 +56,8 @@ export function CampaignEditorPage() {
   if (query.isLoading) return <Loading />
   if (query.error || !query.data) return <ErrorAlert error={query.error} onRetry={() => void query.refetch()} />
   const c = query.data
-  const editable = c.status === 'DRAFT'
+  const editable = c.status !== 'ARCHIVED'
+  const isDraft = c.status === 'DRAFT'
   const scheduled = !c.isDefault && c.startsAt && new Date(c.startsAt).getTime() > openedAt
 
   return (
@@ -68,6 +70,11 @@ export function CampaignEditorPage() {
             {c.isDefault && <Badge tone="primary">layout padrão</Badge>}
             <span>{themeLabel(c.theme)}</span>
             <span>· layout v{c.layoutVersion}</span>
+            <span>· v{c.version}</span>
+            <span>
+              · actualizada em {formatDateTime(c.updatedAt)}
+              {c.updatedById ? ` por ${shortId(c.updatedById)}` : ''}
+            </span>
           </span>
         }
         crumbs={[{ label: 'Painel', to: '/' }, { label: 'Campanhas', to: '/campaigns' }, { label: c.name }]}
@@ -82,31 +89,82 @@ export function CampaignEditorPage() {
               </button>
             )}
             {editable && (
-              <>
-                <button type="button" className="btn btn-soft-primary" onClick={() => validate.mutate(undefined)} disabled={validate.isPending}>
-                  {validate.isPending ? <Spinner small /> : <Icon name="bx-check-circle" className="me-1" />} Validar
-                </button>
-                <button type="button" className="btn btn-success" onClick={() => { publish.reset(); setConfirm('publish') }}>
-                  <Icon name="bx-send" className="me-1" /> {scheduled ? 'Agendar' : 'Publicar'}
-                </button>
-              </>
+              <button type="button" className="btn btn-soft-primary" onClick={() => validate.mutate(undefined)} disabled={validate.isPending}>
+                {validate.isPending ? <Spinner small /> : <Icon name="bx-check-circle" className="me-1" />} Validar
+              </button>
+            )}
+            {isDraft && (
+              <button type="button" className="btn btn-success" onClick={() => { publish.reset(); setConfirm('publish') }}>
+                <Icon name="bx-send" className="me-1" /> {scheduled ? 'Agendar' : 'Publicar'}
+              </button>
             )}
           </>
         }
       />
 
-      {!editable && (
+      {c.status === 'PUBLISHED' && (
+        <div className="alert alert-warning">
+          <Icon name="bx-error" className="me-1" />
+          A editar o layout activo em produção. As alterações serão publicadas imediatamente após validação.
+        </div>
+      )}
+      {c.status === 'SCHEDULED' && (
         <div className="alert alert-info">
-          <Icon name="bx-info-circle" className="me-1" />
-          Só rascunhos são editáveis. Para alterar esta campanha, duplique-a como novo rascunho.
+          <Icon name="bx-time-five" className="me-1" />
+          A editar uma campanha agendada. As alterações são validadas antes de serem guardadas.
+        </div>
+      )}
+      {c.status === 'ARCHIVED' && (
+        <div className="alert alert-secondary">
+          <Icon name="bx-lock-alt" className="me-1" />
+          Campanhas arquivadas não são editáveis. Para alterar esta campanha, duplique-a como novo rascunho.
         </div>
       )}
 
       <div className="row">
         <div className="col-xxl-7">
-          <DetailsCard key={`${c.version}:${c.updatedAt}`} campaign={c} editable={editable} />
-          <SectionsEditorContainer campaign={c} editable={editable} />
-          <BannersEditorContainer campaign={c} editable={editable} />
+          <DetailsCard
+            key={`${c.version}:${c.updatedAt}`}
+            campaign={c}
+            editable={editable}
+            onReload={() => void query.refetch()}
+            onLiveErrors={setLiveErrors}
+          />
+          {liveErrors && liveErrors.length > 0 && (
+            <div className="alert alert-danger mb-3" role="alert">
+              <div className="d-flex align-items-center justify-content-between mb-2">
+                <strong>
+                  <Icon name="bx-error-circle" className="me-1" />
+                  Edição rejeitada pela validação ({liveErrors.length} erro(s)):
+                </strong>
+                <button type="button" className="btn-close" aria-label="Fechar" onClick={() => setLiveErrors(null)} />
+              </div>
+              <ul className="mb-0 ps-3 fs-13">
+                {liveErrors.map((issue, idx) => (
+                  <li key={idx}>
+                    <span className="fw-medium">{issue.message}</span>
+                    {(issue.code || issueWhere(issue)) && (
+                      <span className="text-muted ms-1 fs-12">
+                        ({[issue.code, issueWhere(issue)].filter(Boolean).join(' · ')})
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <SectionsEditorContainer
+            campaign={c}
+            editable={editable}
+            onReload={() => void query.refetch()}
+            onLiveErrors={setLiveErrors}
+          />
+          <BannersEditorContainer
+            campaign={c}
+            editable={editable}
+            onReload={() => void query.refetch()}
+            onLiveErrors={setLiveErrors}
+          />
         </div>
         <div className="col-xxl-5">
           {validation && <ValidationCard result={validation} onClose={() => setValidation(null)} />}
@@ -149,7 +207,25 @@ export function CampaignEditorPage() {
   )
 }
 
-function DetailsCard({ campaign, editable }: { campaign: Campaign; editable: boolean }) {
+function extractCampaignErrors(err: unknown): ValidationIssue[] | null {
+  if (err instanceof ApiError && err.code === 'CAMPAIGN_INVALID' && Array.isArray(err.details.errors)) {
+    return err.details.errors as ValidationIssue[]
+  }
+  return null
+}
+
+function DetailsCard({
+  campaign,
+  editable,
+  onReload,
+  onLiveErrors,
+}: {
+  campaign: Campaign
+  editable: boolean
+  onReload: () => void
+  onLiveErrors: (errors: ValidationIssue[] | null) => void
+}) {
+  const qc = useQueryClient()
   const [value, setValue] = useState(() => detailsFrom(campaign))
   const [touched, setTouched] = useState(false)
   const original = JSON.stringify(detailsFrom(campaign))
@@ -157,8 +233,20 @@ function DetailsCard({ campaign, editable }: { campaign: Campaign; editable: boo
 
   const save = useApiMutation(() => campaignsApi.update(campaign.id, { ...detailsToRequest(value), version: campaign.version }), {
     invalidate: [['campaigns'], ['campaign-resolve', campaign.id]],
+    refreshOnConflict: false,
     success: 'Detalhes guardados.',
+    onSuccess: (updated) => {
+      onLiveErrors(null)
+      qc.setQueryData(['campaigns', 'detail', campaign.id], updated)
+    },
+    onError: (err) => {
+      const issues = extractCampaignErrors(err)
+      if (issues) onLiveErrors(issues)
+    },
   })
+
+  const isInvalidError = save.error instanceof ApiError && save.error.code === 'CAMPAIGN_INVALID'
+  const isConflictError = save.error instanceof ApiError && save.error.code === 'CONCURRENT_MODIFICATION'
 
   return (
     <Card
@@ -180,29 +268,123 @@ function DetailsCard({ campaign, editable }: { campaign: Campaign; editable: boo
         )
       }
     >
-      <CampaignDetailsFields value={value} onChange={setValue} touched={touched} error={save.error} disabled={!editable} />
+      <ConflictBanner
+        error={save.error}
+        onReload={() => {
+          save.reset()
+          onReload()
+        }}
+      />
+      <CampaignDetailsFields
+        value={value}
+        onChange={setValue}
+        touched={touched}
+        error={isInvalidError || isConflictError ? null : save.error}
+        disabled={!editable}
+      />
       <div className="text-muted fs-12 mt-3">
         Criada {formatDateTime(campaign.createdAt)} · actualizada {formatDateTime(campaign.updatedAt)}
+        {campaign.updatedById && ` por ${shortId(campaign.updatedById)}`}
         {campaign.publishedAt && ` · publicada ${formatDateTime(campaign.publishedAt)}`}
       </div>
     </Card>
   )
 }
 
-function SectionsEditorContainer({ campaign, editable }: { campaign: Campaign; editable: boolean }) {
-  const save = useApiMutation((sections: Campaign['sections']) => campaignsApi.replaceSections(campaign.id, sections), {
+function SectionsEditorContainer({
+  campaign,
+  editable,
+  onReload,
+  onLiveErrors,
+}: {
+  campaign: Campaign
+  editable: boolean
+  onReload: () => void
+  onLiveErrors: (errors: ValidationIssue[] | null) => void
+}) {
+  const qc = useQueryClient()
+  const save = useApiMutation((sections: Campaign['sections']) => campaignsApi.replaceSections(campaign.id, sections, campaign.version), {
     invalidate: [['campaigns', 'detail', campaign.id], ['campaign-resolve', campaign.id]],
+    refreshOnConflict: false,
     success: 'Secções guardadas.',
+    onSuccess: (updated) => {
+      onLiveErrors(null)
+      qc.setQueryData(['campaigns', 'detail', campaign.id], updated)
+    },
+    onError: (err) => {
+      const issues = extractCampaignErrors(err)
+      if (issues) onLiveErrors(issues)
+    },
   })
-  return <SectionsEditor key={JSON.stringify(campaign.sections)} sections={campaign.sections} editable={editable} pending={save.isPending} error={save.error} onSave={(s) => save.mutate(s)} />
+  const isInvalidError = save.error instanceof ApiError && save.error.code === 'CAMPAIGN_INVALID'
+  const isConflictError = save.error instanceof ApiError && save.error.code === 'CONCURRENT_MODIFICATION'
+  return (
+    <>
+      <ConflictBanner
+        error={save.error}
+        onReload={() => {
+          save.reset()
+          onReload()
+        }}
+      />
+      <SectionsEditor
+        key={`${campaign.version}:${JSON.stringify(campaign.sections)}`}
+        sections={campaign.sections}
+        editable={editable}
+        pending={save.isPending}
+        error={isInvalidError || isConflictError ? null : save.error}
+        onSave={(s) => save.mutate(s)}
+      />
+    </>
+  )
 }
 
-function BannersEditorContainer({ campaign, editable }: { campaign: Campaign; editable: boolean }) {
-  const save = useApiMutation((banners: Campaign['banners']) => campaignsApi.replaceBanners(campaign.id, banners), {
+function BannersEditorContainer({
+  campaign,
+  editable,
+  onReload,
+  onLiveErrors,
+}: {
+  campaign: Campaign
+  editable: boolean
+  onReload: () => void
+  onLiveErrors: (errors: ValidationIssue[] | null) => void
+}) {
+  const qc = useQueryClient()
+  const save = useApiMutation((banners: Campaign['banners']) => campaignsApi.replaceBanners(campaign.id, banners, campaign.version), {
     invalidate: [['campaigns', 'detail', campaign.id], ['campaign-resolve', campaign.id]],
+    refreshOnConflict: false,
     success: 'Banners guardados.',
+    onSuccess: (updated) => {
+      onLiveErrors(null)
+      qc.setQueryData(['campaigns', 'detail', campaign.id], updated)
+    },
+    onError: (err) => {
+      const issues = extractCampaignErrors(err)
+      if (issues) onLiveErrors(issues)
+    },
   })
-  return <BannersEditor key={JSON.stringify(campaign.banners)} banners={campaign.banners} editable={editable} pending={save.isPending} error={save.error} onSave={(b) => save.mutate(b)} />
+  const isInvalidError = save.error instanceof ApiError && save.error.code === 'CAMPAIGN_INVALID'
+  const isConflictError = save.error instanceof ApiError && save.error.code === 'CONCURRENT_MODIFICATION'
+  return (
+    <>
+      <ConflictBanner
+        error={save.error}
+        onReload={() => {
+          save.reset()
+          onReload()
+        }}
+      />
+      <BannersEditor
+        key={`${campaign.version}:${JSON.stringify(campaign.banners)}`}
+        banners={campaign.banners}
+        editable={editable}
+        pending={save.isPending}
+        error={isInvalidError || isConflictError ? null : save.error}
+        onSave={(b) => save.mutate(b)}
+      />
+    </>
+  )
 }
 
 function issueWhere(i: ValidationIssue): string {

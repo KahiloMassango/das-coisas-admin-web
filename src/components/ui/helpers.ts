@@ -2,8 +2,16 @@ import { ApiError } from '../../api/client'
 
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.code === 'INVALID_STATUS_TRANSITION' && error.details.currentStatus) {
-      return `${error.message} (estado actual: ${String(error.details.currentStatus)})`
+    if (error.code === 'FORBIDDEN') {
+      return error.message || 'Sem permissão para realizar esta acção.'
+    }
+    if (error.code === 'INVALID_STATUS_TRANSITION') {
+      const extras: string[] = []
+      if (error.details.currentStatus) extras.push(`estado actual: ${String(error.details.currentStatus)}`)
+      if (error.details.activeDeliveryCount !== undefined && error.details.activeDeliveryCount !== null) {
+        extras.push(`entregas activas: ${String(error.details.activeDeliveryCount)}`)
+      }
+      return extras.length > 0 ? `${error.message} (${extras.join(', ')})` : error.message
     }
     if (error.code === 'CONCURRENT_MODIFICATION') {
       return `${error.message} Os dados foram recarregados — reveja e tente novamente.`

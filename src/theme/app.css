@@ -104,3 +104,22 @@ html[data-bs-theme='dark'] { --chart-series: #f26a30; --chart-series-hover: #f58
 .hbar-value { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 @media (max-width: 575.98px) { .hbar-list { grid-template-columns: 1fr auto; } .hbar-list .hbar-track { grid-column: 1 / -1; order: 3; } }
 .num { font-variant-numeric: tabular-nums; }
+
+/* Push & In-App engagement previews */
+.push-preview-card { background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .75rem; padding: .75rem 1rem; box-shadow: var(--bs-box-shadow-sm); }
+.push-app-badge { width: 20px; height: 20px; border-radius: 5px; background: var(--bs-primary); color: #fff; font-size: 9px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+
+.inapp-phone-frame { width: 280px; height: 500px; max-width: 100%; border: 8px solid #1f2633; border-radius: 32px; overflow: hidden; background: var(--bs-tertiary-bg); position: relative; margin: 0 auto; }
+.inapp-phone-bg { padding: 18px 14px; }
+.inapp-skel-bar { height: 12px; border-radius: 6px; background: var(--bs-border-color); }
+.inapp-skel-box { height: 110px; border-radius: 10px; background: var(--bs-border-color); opacity: .7; }
+.inapp-overlay { position: absolute; inset: 0; display: flex; padding: 12px; background: rgba(17, 24, 39, .45); }
+.inapp-overlay.layout-MODAL { align-items: center; justify-content: center; }
+.inapp-overlay.layout-BANNER { align-items: flex-start; justify-content: center; background: transparent; pointer-events: none; }
+.inapp-overlay.layout-CARD { align-items: flex-end; justify-content: center; }
+.inapp-overlay.layout-FULL_SCREEN { padding: 0; background: var(--bs-body-bg); }
+.inapp-surface { width: 100%; background: var(--bs-body-bg); color: var(--bs-body-color); border-radius: 14px; overflow: hidden; box-shadow: var(--bs-box-shadow-lg); border: 1px solid var(--bs-border-color); }
+.layout-FULL_SCREEN .inapp-surface { height: 100%; border-radius: 0; border: 0; box-shadow: none; display: flex; flex-direction: column; justify-content: center; }
+.inapp-img { width: 100%; max-height: 140px; object-fit: cover; display: block; }
+.layout-BANNER .inapp-img { max-height: 70px; }
+.inapp-content { padding: 12px; }

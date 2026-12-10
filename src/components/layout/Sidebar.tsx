@@ -52,6 +52,7 @@ export function Sidebar() {
       items: [
         { to: '/merchants', label: 'Lojas', icon: 'bx-store', badge: counts.merchants },
         { to: '/couriers', label: 'Estafetas', icon: 'bx-cycling' },
+        { to: '/users', label: 'Utilizadores', icon: 'bx-user' },
         { to: '/buyers', label: 'Clientes', icon: 'bx-group' },
       ],
     },
@@ -71,6 +72,13 @@ export function Sidebar() {
       ],
     },
     {
+      title: 'Comunicação',
+      items: [
+        { to: '/engagement/push', label: 'Push FCM', icon: 'bx-bell' },
+        { to: '/engagement/in-app', label: 'Mensagens In-App', icon: 'bx-message-square-detail' },
+      ],
+    },
+    {
       title: 'Finanças',
       items: [{ to: '/settlements', label: 'Liquidações', icon: 'bx-wallet' }],
     },
@@ -78,7 +86,7 @@ export function Sidebar() {
       title: 'Configuração',
       items: [
         { to: '/delivery-settings', label: 'Preços de entrega', icon: 'bx-calculator' },
-        { to: '/settings', label: 'Plataforma', icon: 'bx-cog' },
+        { to: '/settings', label: 'Configurações', icon: 'bx-cog' },
       ],
     },
   ]

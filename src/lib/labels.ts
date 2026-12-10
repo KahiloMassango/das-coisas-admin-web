@@ -79,7 +79,32 @@ const refundStatus: LabelMap = {
 
 const ledgerStatus: LabelMap = {
   PENDING: ['Por pagar', 'warning'],
+  IN_PAYOUT: ['Em pagamento', 'info'],
   PAID_OUT: ['Pago', 'success'],
+}
+
+const payoutStatus: LabelMap = {
+  PENDING: ['Pendente', 'warning'],
+  PROCESSING: ['Em processamento', 'info'],
+  COMPLETED: ['Concluído', 'success'],
+  FAILED: ['Falhou', 'danger'],
+  CANCELLED: ['Cancelado', 'dark'],
+}
+
+const pushCampaignStatus: LabelMap = {
+  DRAFT: ['Rascunho', 'secondary'],
+  SCHEDULED: ['Agendada', 'info'],
+  SENDING: ['A enviar', 'primary'],
+  SENT: ['Enviada', 'success'],
+  PARTIALLY_FAILED: ['Parcialmente falhada', 'warning'],
+  CANCELLED: ['Cancelada', 'dark'],
+}
+
+const inAppMessageStatus: LabelMap = {
+  DRAFT: ['Rascunho', 'secondary'],
+  ACTIVE: ['Activa', 'success'],
+  PAUSED: ['Pausada', 'warning'],
+  ARCHIVED: ['Arquivada', 'dark'],
 }
 
 const campaignStatus: LabelMap = {
@@ -110,6 +135,9 @@ export const statusMaps = {
   payment: paymentStatus,
   refund: refundStatus,
   ledger: ledgerStatus,
+  payout: payoutStatus,
+  pushCampaign: pushCampaignStatus,
+  inAppMessage: inAppMessageStatus,
   campaign: campaignStatus,
   review: reviewStatus,
   active: activeFlag,
@@ -127,8 +155,44 @@ function simple(map: Record<string, string>) {
   return (value: string | null | undefined) => (value ? (map[value] ?? value) : '—')
 }
 
-export const vehicleLabel = simple({ MOTORCYCLE: 'Mota', CAR: 'Carro', BICYCLE: 'Bicicleta' })
-export const personTypeLabel = simple({ SINGULAR: 'Pessoa singular', COMPANY: 'Empresa' })
+export const vehicleLabel = simple({ MOTORCYCLE: 'Mota', CAR: 'Carro', BICYCLE: 'Bicicleta', VAN: 'Carrinha' })
+export const personTypeLabel = simple({ INDIVIDUAL: 'Pessoa singular', SINGULAR: 'Pessoa singular', COMPANY: 'Empresa' })
+export const roleLabel = simple({
+  CLIENT: 'Cliente',
+  MERCHANT: 'Comerciante',
+  COURIER: 'Estafeta',
+  ADMIN: 'Administrador',
+  SUPER_USER: 'Super utilizador',
+})
+export const appLabel = simple({
+  STORE_APP: 'Store App',
+  DELIVERY_APP: 'Delivery App',
+  STORE_ADMIN_WEB: 'Portal Loja',
+  ADMIN_WEB: 'Admin Web',
+})
+export const audienceLabel = simple({
+  ALL_USERS: 'Todos os utilizadores',
+  ALL_BUYERS: 'Todos os compradores',
+  ALL_MERCHANTS: 'Todas as lojas',
+  ALL_COURIERS: 'Todos os estafetas',
+  SPECIFIC_USERS: 'Utilizadores específicos',
+  SEGMENT: 'Segmento',
+})
+export const notificationCategoryLabel = simple({ MARKETING: 'Marketing', TRANSACTIONAL: 'Transaccional' })
+export const inAppLayoutLabel = simple({ MODAL: 'Modal', BANNER: 'Banner', CARD: 'Cartão', FULL_SCREEN: 'Ecrã inteiro' })
+export const settingCategoryLabel = simple({
+  DELIVERY: 'Entregas',
+  CHECKOUT: 'Checkout',
+  MERCHANT_ORDER: 'Encomendas de lojas',
+  HOME: 'Página inicial',
+  SEARCH: 'Pesquisa',
+  NOTIFICATIONS: 'Notificações',
+  CART_REMINDER: 'Lembrete de carrinho',
+  WISHLIST: 'Lista de desejos',
+  REVIEWS: 'Avaliações',
+  ANALYTICS: 'Análises',
+  GEO: 'Geolocalização',
+})
 export const paymentMethodLabel = simple({ MULTICAIXA_EXPRESS: 'Multicaixa Express', PAYMENT_REFERENCE: 'Referência' })
 export const failureReasonLabel = simple({
   BUYER_UNREACHABLE: 'Cliente incontactável',

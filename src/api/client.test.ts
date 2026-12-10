@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, buildUrl, request, setPasswordChangeHandler } from './client'
+import { ApiError, api, buildUrl, request, setPasswordChangeHandler } from './client'
 import { getSession, setSession } from './session'
 
 const user = { id: 'u1', roles: ['ADMIN'], firstName: 'Ana', mustChangePassword: false }
@@ -149,5 +149,15 @@ describe('buildUrl', () => {
 
   it('resolves root paths for the legacy /clients endpoints', () => {
     expect(buildUrl('/clients', { page: 1 }, true)).toBe('/clients?page=1')
+  })
+
+  it('forwards query parameters on api.put and api.delete', async () => {
+    fetchMock.mockResolvedValueOnce(ok({ id: 'c1' }))
+    await api.put('/admin/campaigns/c1/sections', [], { version: 4 })
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/admin/campaigns/c1/sections?version=4')
+
+    fetchMock.mockResolvedValueOnce(ok({ key: 'ldc.delivery.pool-radius-km' }))
+    await api.delete('/admin/settings/ldc.delivery.pool-radius-km', { reason: 'reset' })
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/admin/settings/ldc.delivery.pool-radius-km?reason=reset')
   })
 })

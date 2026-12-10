@@ -1,8 +1,17 @@
 import { api, request } from './client'
 import type {
+  AdminChangeCourierPasswordRequest,
+  AdminChangeCourierPasswordResponse,
+  AdminNotificationCampaign,
+  AdminNotificationCampaignStatus,
   AdminOverview,
+  AdminPayoutSummary,
   AdminRefund,
   AdminReview,
+  AdminUpdateCourierRequest,
+  AdminUpdateMerchantRequest,
+  AdminUserDetail,
+  AdminUserSummary,
   AppNotification,
   AssignDeliveryResponse,
   Attribute,
@@ -10,6 +19,7 @@ import type {
   AttributeValue,
   AttributeValueRequest,
   AuthResponse,
+  BulkUpdatePlatformSettingsRequest,
   Campaign,
   CampaignBanner,
   CampaignRequest,
@@ -30,8 +40,10 @@ import type {
   CourierDetail,
   CourierStatus,
   CourierSummary,
+  CreateAdminNotificationCampaignRequest,
   CreateCourierRequest,
   CreateCourierResponse,
+  CreateInAppMessageRequest,
   CreatePayoutRequest,
   Cursor,
   DeliveryDetail,
@@ -40,7 +52,13 @@ import type {
   DeliverySettings,
   DeliveryStatus,
   DeliverySummary,
+  EstimateAudienceRequest,
+  EstimateAudienceResponse,
   HomeBootstrap,
+  InAppMessage,
+  InAppMessageMetrics,
+  InAppMessageStatus,
+  InAppTargetApp,
   LayoutVariant,
   LedgerEntryStatus,
   MerchantDetail,
@@ -52,6 +70,9 @@ import type {
   OrderSummary,
   Paged,
   Payout,
+  PayoutStatus,
+  PlatformSetting,
+  PlatformSettingDetail,
   PreviewResponse,
   QuoteRequest,
   RefundStatus,
@@ -60,8 +81,12 @@ import type {
   ReviewStatus,
   SearchAnalytics,
   SectionMetric,
+  SettingCategory,
   SettlementsResponse,
   UpdateDeliverySettingsRequest,
+  UpdateInAppMessageRequest,
+  UpdatePayoutStatusRequest,
+  UpdatePlatformSettingRequest,
   Uuid,
 } from './types'
 
@@ -87,6 +112,7 @@ export const merchantsApi = {
     api.patch<MerchantDetail>(`/admin/merchants/${id}/status`, { status, reason: reason || null }),
   updateCommission: (id: Uuid, commissionRate: string) =>
     api.patch<MerchantDetail>(`/admin/merchants/${id}/commission`, { commissionRate }),
+  update: (id: Uuid, body: AdminUpdateMerchantRequest) => api.patch<MerchantDetail>(`/admin/merchants/${id}`, body),
 }
 
 // ---------- couriers ----------
@@ -95,6 +121,9 @@ export const couriersApi = {
     api.get<Paged<CourierSummary>>('/admin/couriers', f),
   get: (id: Uuid) => api.get<CourierDetail>(`/admin/couriers/${id}`),
   create: (body: CreateCourierRequest) => api.post<CreateCourierResponse>('/admin/couriers', body),
+  update: (id: Uuid, body: AdminUpdateCourierRequest) => api.patch<CourierDetail>(`/admin/couriers/${id}`, body),
+  changePassword: (id: Uuid, body: AdminChangeCourierPasswordRequest) =>
+    api.post<AdminChangeCourierPasswordResponse>(`/admin/couriers/${id}/password`, body),
   updateStatus: (id: Uuid, status: CourierStatus, force?: boolean) =>
     api.patch<CourierDetail>(`/admin/couriers/${id}/status`, { status, force: force ?? null }),
   deliveries: (id: Uuid, f: { status?: DeliveryStatus; cursor?: string; limit?: number }) =>
@@ -146,7 +175,12 @@ export const refundsApi = {
 export const settlementsApi = {
   list: (f: { merchantId?: Uuid; status?: LedgerEntryStatus; from?: string; to?: string; page?: number; size?: number }) =>
     api.get<SettlementsResponse>('/admin/settlements', f),
+  listPayouts: (f: { merchantId?: Uuid; status?: PayoutStatus; from?: string; to?: string; page?: number; size?: number }) =>
+    api.get<Paged<AdminPayoutSummary>>('/admin/settlements/payouts', f),
+  getPayout: (id: Uuid) => api.get<Payout>(`/admin/settlements/payouts/${id}`),
   createPayout: (body: CreatePayoutRequest) => api.post<Payout>('/admin/settlements/payouts', body),
+  updatePayoutStatus: (id: Uuid, body: UpdatePayoutStatusRequest) =>
+    api.patch<Payout>(`/admin/settlements/payouts/${id}/status`, body),
 }
 
 // ---------- catalog ----------
@@ -186,8 +220,10 @@ export const campaignsApi = {
   create: (body: CampaignRequest) => api.post<Campaign>('/admin/campaigns', body),
   update: (id: Uuid, body: CampaignRequest) => api.put<Campaign>(`/admin/campaigns/${id}`, body),
   duplicate: (id: Uuid) => api.post<Campaign>(`/admin/campaigns/${id}/duplicate`),
-  replaceSections: (id: Uuid, sections: CampaignSection[]) => api.put<Campaign>(`/admin/campaigns/${id}/sections`, sections),
-  replaceBanners: (id: Uuid, banners: CampaignBanner[]) => api.put<Campaign>(`/admin/campaigns/${id}/banners`, banners),
+  replaceSections: (id: Uuid, sections: CampaignSection[], version?: number) =>
+    api.put<Campaign>(`/admin/campaigns/${id}/sections`, sections, version !== undefined ? { version } : undefined),
+  replaceBanners: (id: Uuid, banners: CampaignBanner[], version?: number) =>
+    api.put<Campaign>(`/admin/campaigns/${id}/banners`, banners, version !== undefined ? { version } : undefined),
   validate: (id: Uuid) => api.post<CampaignValidation>(`/admin/campaigns/${id}/validate`),
   preview: (id: Uuid, simulateVariant: LayoutVariant | null, simulateAt: string | null) =>
     api.post<PreviewResponse>(`/admin/campaigns/${id}/preview`, { simulateVariant, simulateAt }),
@@ -225,4 +261,57 @@ export const clientsApi = {
   list: (page: number, size: number) =>
     request<Paged<ClientUser>>('/clients', { root: true, query: { page, size, sort: 'createdAt,desc' } }),
   deactivate: (id: Uuid) => request<void>(`/clients/${id}/deactivate`, { root: true, method: 'PATCH' }),
+}
+
+// ---------- users directory & detail ----------
+export const usersApi = {
+  list: (f: {
+    role?: string
+    isActive?: boolean
+    q?: string
+    createdFrom?: string
+    createdTo?: string
+    page?: number
+    size?: number
+  }) => api.get<Paged<AdminUserSummary>>('/admin/users', f),
+  get: (id: Uuid) => api.get<AdminUserDetail>(`/admin/users/${id}`),
+  orders: (id: Uuid, f?: { page?: number; size?: number }) => api.get<Paged<OrderSummary>>(`/admin/users/${id}/orders`, f),
+  reviews: (id: Uuid, f?: { page?: number; size?: number }) => api.get<Paged<AdminReview>>(`/admin/users/${id}/reviews`, f),
+  updateStatus: (id: Uuid, isActive: boolean) => api.patch<AdminUserDetail>(`/admin/users/${id}/status`, { isActive }),
+}
+
+// ---------- engagement (FCM push campaigns & in-app messages) ----------
+export const pushCampaignsApi = {
+  list: (f: { status?: AdminNotificationCampaignStatus; page?: number; size?: number }) =>
+    api.get<Paged<AdminNotificationCampaign>>('/admin/notifications/campaigns', f),
+  get: (id: Uuid) => api.get<AdminNotificationCampaign>(`/admin/notifications/campaigns/${id}`),
+  create: (body: CreateAdminNotificationCampaignRequest) =>
+    api.post<AdminNotificationCampaign>('/admin/notifications/campaigns', body),
+  estimateAudience: (body: EstimateAudienceRequest) =>
+    api.post<EstimateAudienceResponse>('/admin/notifications/campaigns/estimate-audience', body),
+  send: (id: Uuid) => api.post<AdminNotificationCampaign>(`/admin/notifications/campaigns/${id}/send`),
+  cancel: (id: Uuid) => api.post<AdminNotificationCampaign>(`/admin/notifications/campaigns/${id}/cancel`),
+}
+
+export const inAppMessagesApi = {
+  list: (f: { status?: InAppMessageStatus; targetApp?: InAppTargetApp; page?: number; size?: number }) =>
+    api.get<Paged<InAppMessage>>('/admin/in-app-messages', f),
+  get: (id: Uuid) => api.get<InAppMessage>(`/admin/in-app-messages/${id}`),
+  create: (body: CreateInAppMessageRequest) => api.post<InAppMessage>('/admin/in-app-messages', body),
+  update: (id: Uuid, body: UpdateInAppMessageRequest) => api.put<InAppMessage>(`/admin/in-app-messages/${id}`, body),
+  activate: (id: Uuid) => api.post<InAppMessage>(`/admin/in-app-messages/${id}/activate`),
+  pause: (id: Uuid) => api.post<InAppMessage>(`/admin/in-app-messages/${id}/pause`),
+  archive: (id: Uuid) => api.post<InAppMessage>(`/admin/in-app-messages/${id}/archive`),
+  metrics: (id: Uuid) => api.get<InAppMessageMetrics>(`/admin/in-app-messages/${id}/metrics`),
+}
+
+// ---------- remote platform settings (ldc.*) ----------
+export const platformSettingsApi = {
+  list: (category?: SettingCategory) => api.get<PlatformSetting[]>('/admin/settings', category ? { category } : undefined),
+  get: (key: string) => api.get<PlatformSettingDetail>(`/admin/settings/${encodeURIComponent(key)}`),
+  update: (key: string, body: UpdatePlatformSettingRequest) =>
+    api.put<PlatformSetting>(`/admin/settings/${encodeURIComponent(key)}`, body),
+  bulkUpdate: (body: BulkUpdatePlatformSettingsRequest) => api.patch<PlatformSetting[]>('/admin/settings', body),
+  reset: (key: string, reason?: string) =>
+    api.delete<PlatformSetting>(`/admin/settings/${encodeURIComponent(key)}`, reason ? { reason } : undefined),
 }

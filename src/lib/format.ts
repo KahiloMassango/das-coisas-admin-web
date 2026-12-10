@@ -119,3 +119,25 @@ export function fullName(first?: string | null, last?: string | null): string {
 export function shortId(id: string | null | undefined): string {
   return id ? id.slice(0, 8) : '—'
 }
+
+/** Strip spaces and uppercase an IBAN string. */
+export function normalizeIban(value: string): string {
+  return value.replace(/\s+/g, '').toUpperCase()
+}
+
+/** Format an Angolan IBAN in groups of 4 characters (e.g. "AO06 0006 0000 ..."). */
+export function formatIban(value: string | null | undefined, empty = '—'): string {
+  if (!value || !value.trim()) return empty
+  return normalizeIban(value).replace(/(.{4})/g, '$1 ').trim()
+}
+
+/** Validate Angolan IBAN format: AO06 + 21 digits. */
+export function isValidAngolanIban(value: string): boolean {
+  return /^AO06\d{21}$/.test(normalizeIban(value))
+}
+
+/** Sum money strings in integer cents (never floats for money, spec 1.3). */
+export function sumMoney(values: string[]): string {
+  const cents = values.reduce((acc, v) => acc + Math.round((toNumber(v) ?? 0) * 100), 0)
+  return (cents / 100).toFixed(2)
+}

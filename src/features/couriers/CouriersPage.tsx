@@ -245,6 +245,7 @@ function CreateCourierModal({ onClose, onOpen }: { onClose: () => void; onOpen: 
               <option value="MOTORCYCLE">Mota</option>
               <option value="CAR">Carro</option>
               <option value="BICYCLE">Bicicleta</option>
+              <option value="VAN">Carrinha</option>
             </select>
           </Field>
         </div>

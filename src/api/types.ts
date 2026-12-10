@@ -55,7 +55,7 @@ export interface AuthResponse {
 // ---------- merchants ----------
 
 export type MerchantStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED'
-export type PersonType = 'SINGULAR' | 'COMPANY'
+export type PersonType = 'INDIVIDUAL' | 'COMPANY' | 'SINGULAR'
 
 export interface MerchantSummary {
   id: Uuid
@@ -127,13 +127,60 @@ export interface MerchantDetail {
   ownerEmail: string | null
   pickupAddress: PickupAddress | null
   openingHours: OpeningHour[]
+  iban: string | null
+  ibanHolderName: string | null
+  bankName: string | null
+}
+
+export interface PickupAddressRequest {
+  provinceId?: Uuid | null
+  municipalityId?: Uuid | null
+  neighborhood?: string | null
+  street?: string | null
+  building?: string | null
+  reference?: string | null
+  latitude?: number | null
+  longitude?: number | null
+}
+
+export interface OpeningHourItemRequest {
+  dayOfWeek: number
+  opensAt: string
+  closesAt: string
+}
+
+export interface AdminUpdateMerchantRequest {
+  version?: number
+  storeName?: string
+  slug?: string
+  personType?: 'INDIVIDUAL' | 'COMPANY'
+  nif?: string
+  logoUrl?: string
+  coverUrl?: string
+  description?: string
+  phoneNumber?: string
+  whatsappNumber?: string
+  email?: string
+  isAcceptingOrders?: boolean
+  commissionRate?: string | number
+  approvalNote?: string
+  rejectionReason?: string
+  iban?: string
+  ibanHolderName?: string
+  bankName?: string
+  ownerFirstName?: string
+  ownerLastName?: string
+  ownerPhoneNumber?: string
+  ownerEmail?: string
+  pickupAddress?: PickupAddressRequest
+  openingHours?: OpeningHourItemRequest[]
 }
 
 // ---------- couriers ----------
 
 export type CourierStatus = 'ACTIVE' | 'SUSPENDED'
 export type CourierAvailability = 'ON_DUTY' | 'OFF_DUTY'
-export type VehicleType = 'MOTORCYCLE' | 'CAR' | 'BICYCLE'
+export type VehicleType = 'BICYCLE' | 'MOTORCYCLE' | 'CAR' | 'VAN'
 
 export interface CourierSummary {
   id: Uuid
@@ -150,6 +197,10 @@ export interface CourierSummary {
 }
 
 export interface CourierDetail extends CourierSummary {
+  email: string | null
+  whatsappNumber: string | null
+  imageUrl: string | null
+  isActive: boolean
   lastLatitude: Decimal | null
   lastLongitude: Decimal | null
   activeDeliveryCount: number
@@ -157,6 +208,31 @@ export interface CourierDetail extends CourierSummary {
   deliveredToday: number
   createdById: Uuid | null
   updatedAt: IsoInstant
+  version: number
+}
+
+export interface AdminUpdateCourierRequest {
+  version?: number
+  firstName?: string
+  lastName?: string
+  phoneNumber?: string
+  email?: string
+  whatsappNumber?: string
+  imageUrl?: string
+  vehicleType?: VehicleType
+  vehiclePlate?: string
+  availability?: CourierAvailability
+}
+
+export interface AdminChangeCourierPasswordRequest {
+  newPassword?: string
+  requirePasswordChange?: boolean
+}
+
+export interface AdminChangeCourierPasswordResponse {
+  courierId: Uuid
+  temporaryPassword: string | null
+  mustChangePassword: boolean
 }
 
 export interface CreateCourierRequest {
@@ -552,13 +628,18 @@ export interface AdminRefund extends OrderRefund {
 
 // ---------- settlements ----------
 
-export type LedgerEntryStatus = 'PENDING' | 'PAID_OUT'
+export type PayoutStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'CANCELLED'
+export type LedgerEntryStatus = 'PENDING' | 'IN_PAYOUT' | 'PAID_OUT'
 
 export interface MerchantSettlementTotals {
   merchantProfileId: Uuid
   storeName: string
+  iban: string | null
+  ibanHolderName: string | null
+  bankName: string | null
   pending: Money
   pendingCount: number
+  inPayout: Money
   paidOut: Money
 }
 
@@ -588,19 +669,68 @@ export interface SettlementsResponse {
 export interface CreatePayoutRequest {
   merchantProfileId: Uuid
   ledgerEntryIds: Uuid[]
-  reference: string
-  paidAt: IsoInstant
+  reference?: string
+  paidAt?: IsoInstant
+  initialStatus?: 'PENDING' | 'COMPLETED'
+  notes?: string
+  proofUrl?: string
+}
+
+export interface AdminPayoutSummary {
+  id: Uuid
+  merchantProfileId: Uuid
+  storeName: string
+  iban: string | null
+  ibanHolderName: string | null
+  bankName: string | null
+  amount: Money
+  status: PayoutStatus
+  reference: string | null
+  transferReference: string | null
+  paidAt: IsoInstant | null
+  createdById: Uuid
+  processedById: Uuid | null
+  processedAt: IsoInstant | null
+  createdAt: IsoInstant
+  updatedAt: IsoInstant
+  version: number
 }
 
 export interface Payout {
   id: Uuid
   merchantProfileId: Uuid
+  storeName: string
   amount: Money
-  reference: string
-  paidAt: IsoInstant
+  status: PayoutStatus
+  reference: string | null
+  transferReference: string | null
+  ibanSnapshot: string | null
+  ibanHolderNameSnapshot: string | null
+  bankNameSnapshot: string | null
+  currentIban: string | null
+  currentIbanHolderName: string | null
+  currentBankName: string | null
+  proofUrl: string | null
+  failureReason: string | null
+  notes: string | null
+  paidAt: IsoInstant | null
   createdById: Uuid
+  processedById: Uuid | null
+  processedAt: IsoInstant | null
   createdAt: IsoInstant
+  updatedAt: IsoInstant
+  version: number
   ledgerEntryIds: Uuid[]
+}
+
+export interface UpdatePayoutStatusRequest {
+  status: 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'CANCELLED'
+  transferReference?: string
+  paidAt?: IsoInstant
+  proofUrl?: string
+  failureReason?: string
+  notes?: string
+  version?: number
 }
 
 // ---------- catalog ----------
@@ -778,6 +908,7 @@ export interface CampaignBanner {
 
 export interface Campaign extends CampaignSummary {
   createdById: Uuid
+  updatedById?: Uuid | null
   publishedById: Uuid | null
   sections: CampaignSection[]
   banners: CampaignBanner[]
@@ -980,4 +1111,328 @@ export interface ClientUser {
   active: boolean
   verifiedEmail: boolean
   verifiedPhoneNumber: boolean
+}
+
+// ---------- admin users directory & detail ----------
+
+export interface AdminUserSummary {
+  id: Uuid
+  firstName: string | null
+  lastName: string | null
+  phoneNumber: string
+  email: string | null
+  roles: string[]
+  isActive: boolean
+  emailVerified: boolean
+  phoneVerified: boolean
+  lastLogin: IsoInstant | null
+  createdAt: IsoInstant
+}
+
+export interface AdminUserAddress {
+  userAddressId: Uuid
+  addressId: Uuid
+  label: string | null
+  recipientName: string
+  recipientPhone: string
+  isDefault: boolean
+  provinceId: Uuid
+  province: string
+  municipalityId: Uuid
+  municipality: string
+  neighborhood: string
+  street: string | null
+  building: string | null
+  reference: string
+  resumeLocation: string | null
+  latitude: number
+  longitude: number
+  createdAt: IsoInstant
+}
+
+export interface AdminUserDevice {
+  id: Uuid
+  app: 'STORE_APP' | 'DELIVERY_APP' | 'STORE_ADMIN_WEB' | 'ADMIN_WEB'
+  platform: string
+  appVersion: number | null
+  timezone: string
+  lastSeenAt: IsoInstant
+  createdAt: IsoInstant
+}
+
+export interface AdminUserInterest {
+  categoryId: Uuid
+  categoryName: string
+  categorySlug: string
+}
+
+export interface AdminUserNotificationPreferences {
+  marketingPush: boolean
+  priceDropPush: boolean
+  cartReminderPush: boolean
+  reviewPromptPush: boolean
+  quietHoursStart: string
+  quietHoursEnd: string
+  updatedAt: IsoInstant
+}
+
+export interface AdminUserActivity {
+  totalOrders: number
+  paidOrders: number
+  completedOrders: number
+  cancelledOrders: number
+  totalSpent: Money
+  lastOrderAt: IsoInstant | null
+  reviewCount: number
+  wishlistCount: number
+  followedStoresCount: number
+  activeCartItemCount: number
+}
+
+export interface AdminUserMerchantProfile {
+  merchantProfileId: Uuid
+  storeName: string
+  slug: string | null
+  status: string
+  commissionRate: number
+  iban: string | null
+}
+
+export interface AdminUserCourierProfile {
+  courierProfileId: Uuid
+  vehicleType: string
+  vehiclePlate: string | null
+  status: string
+  availability: string
+}
+
+export interface AdminUserDetail {
+  id: Uuid
+  phoneNumber: string
+  email: string | null
+  roles: string[]
+  isActive: boolean
+  emailVerified: boolean
+  phoneVerified: boolean
+  mustChangePassword: boolean
+  lastLogin: IsoInstant | null
+  createdAt: IsoInstant
+  updatedAt: IsoInstant
+  firstName: string | null
+  lastName: string | null
+  whatsappNumber: string | null
+  imageUrl: string | null
+  addresses: AdminUserAddress[]
+  devices: AdminUserDevice[]
+  interests: AdminUserInterest[]
+  notificationPreferences: AdminUserNotificationPreferences | null
+  activity: AdminUserActivity
+  merchantProfile: AdminUserMerchantProfile | null
+  courierProfile: AdminUserCourierProfile | null
+}
+
+// ---------- engagement notifications (FCM push & in-app messages) ----------
+
+export type AdminNotificationAudience =
+  | 'ALL_BUYERS'
+  | 'ALL_MERCHANTS'
+  | 'ALL_COURIERS'
+  | 'SPECIFIC_USERS'
+  | 'SEGMENT'
+
+export type AdminNotificationCampaignStatus =
+  | 'DRAFT'
+  | 'SCHEDULED'
+  | 'SENDING'
+  | 'SENT'
+  | 'PARTIALLY_FAILED'
+  | 'CANCELLED'
+
+export type NotificationCategory = 'MARKETING' | 'TRANSACTIONAL'
+
+export interface NotificationTargetFilter {
+  userIds?: Uuid[]
+  provinceIds?: Uuid[]
+  interestCategoryIds?: Uuid[]
+  inactiveDaysMin?: number
+  app?: 'STORE_APP' | 'DELIVERY_APP' | 'STORE_ADMIN_WEB'
+  role?: 'CLIENT' | 'MERCHANT' | 'COURIER'
+}
+
+export interface CreateAdminNotificationCampaignRequest {
+  title: string
+  body: string
+  imageUrl?: string
+  deepLink?: string
+  dataPayload?: Record<string, string>
+  fiamTriggerEvent?: string
+  category?: NotificationCategory
+  targetAudience: AdminNotificationAudience
+  targetFilter?: NotificationTargetFilter
+  respectQuietHours?: boolean
+  respectMarketingCap?: boolean
+  saveToInbox?: boolean
+  sendImmediately?: boolean
+  scheduledAt?: IsoInstant
+}
+
+export interface EstimateAudienceRequest {
+  targetAudience: AdminNotificationAudience
+  targetFilter?: NotificationTargetFilter
+  category?: NotificationCategory
+  respectQuietHours?: boolean
+  respectMarketingCap?: boolean
+}
+
+export interface EstimateAudienceResponse {
+  eligibleUsers?: number
+  usersWithActiveDevices?: number
+  targetedUsers?: number
+  activeDevices?: number
+  estimatedUsers?: number
+  estimatedDevices?: number
+}
+
+export interface AdminNotificationCampaign {
+  id: Uuid
+  title: string
+  body: string
+  imageUrl: string | null
+  deepLink: string | null
+  dataPayload: Record<string, string> | null
+  fiamTriggerEvent: string | null
+  category: NotificationCategory
+  targetAudience: AdminNotificationAudience
+  targetFilter: NotificationTargetFilter | null
+  respectQuietHours: boolean
+  respectMarketingCap: boolean
+  saveToInbox: boolean
+  status: AdminNotificationCampaignStatus
+  scheduledAt: IsoInstant | null
+  sentAt: IsoInstant | null
+  targetedCount: number | null
+  sentCount: number | null
+  deferredCount: number | null
+  failedCount: number | null
+  createdById: Uuid | null
+  createdAt: IsoInstant
+  updatedAt: IsoInstant
+}
+
+export type InAppMessageLayoutType = 'MODAL' | 'BANNER' | 'CARD' | 'FULL_SCREEN'
+export type InAppMessageStatus = 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'ARCHIVED'
+export type InAppMessageAudience = 'ALL_USERS' | AdminNotificationAudience
+export type InAppTargetApp = 'STORE_APP' | 'DELIVERY_APP'
+
+export interface CreateInAppMessageRequest {
+  title: string
+  body: string
+  imageUrl?: string
+  layoutType: InAppMessageLayoutType
+  primaryActionLabel?: string
+  primaryDeepLink?: string
+  secondaryActionLabel?: string
+  fiamTriggerEvent?: string
+  targetApp: InAppTargetApp
+  targetAudience?: InAppMessageAudience
+  targetFilter?: NotificationTargetFilter
+  triggerEvent?: string
+  priority?: number
+  maxImpressionsPerUser?: number
+  startsAt?: IsoInstant
+  endsAt?: IsoInstant
+}
+
+export interface UpdateInAppMessageRequest extends CreateInAppMessageRequest {
+  version: number
+}
+
+export interface InAppMessage {
+  id: Uuid
+  title: string
+  body: string
+  imageUrl: string | null
+  layoutType: InAppMessageLayoutType
+  primaryActionLabel: string | null
+  primaryDeepLink: string | null
+  secondaryActionLabel: string | null
+  fiamTriggerEvent: string | null
+  targetApp: InAppTargetApp
+  targetAudience: InAppMessageAudience
+  targetFilter: NotificationTargetFilter | null
+  triggerEvent: string
+  priority: number
+  maxImpressionsPerUser: number
+  status: InAppMessageStatus
+  startsAt: IsoInstant | null
+  endsAt: IsoInstant | null
+  createdById: Uuid | null
+  version: number
+  createdAt: IsoInstant
+  updatedAt: IsoInstant
+}
+
+export interface InAppMessageMetrics {
+  messageId: Uuid
+  uniqueUsersReached: number
+  totalImpressions: number
+  totalClicks: number
+  totalDismissals: number
+}
+
+// ---------- remote platform settings (ldc.*) ----------
+
+export type SettingCategory =
+  | 'DELIVERY'
+  | 'CHECKOUT'
+  | 'MERCHANT_ORDER'
+  | 'HOME'
+  | 'SEARCH'
+  | 'NOTIFICATIONS'
+  | 'CART_REMINDER'
+  | 'WISHLIST'
+  | 'REVIEWS'
+  | 'ANALYTICS'
+  | 'GEO'
+
+export type SettingValueType = 'INTEGER' | 'DECIMAL' | 'BOOLEAN' | 'STRING' | 'DURATION' | 'STRING_LIST'
+
+export interface PlatformSetting {
+  key: string
+  category: SettingCategory
+  valueType: SettingValueType
+  currentValue: string
+  defaultValue: string
+  isOverridden: boolean
+  description: string
+  constraints: string
+  version: number
+  updatedById: Uuid | null
+  updatedAt: IsoInstant | null
+}
+
+export interface PlatformSettingAuditEntry {
+  id: Uuid
+  key: string
+  oldValue: string | null
+  newValue: string
+  changedById: Uuid
+  reason: string | null
+  changedAt: IsoInstant
+}
+
+export interface PlatformSettingDetail {
+  setting: PlatformSetting
+  recentAudit: PlatformSettingAuditEntry[]
+}
+
+export interface UpdatePlatformSettingRequest {
+  value: string
+  reason?: string
+  version?: number
+}
+
+export interface BulkUpdatePlatformSettingsRequest {
+  items: { key: string; value: string; version?: number }[]
+  reason?: string
 }
