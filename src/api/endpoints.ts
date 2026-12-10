@@ -287,6 +287,10 @@ export const pushCampaignsApi = {
   get: (id: Uuid) => api.get<AdminNotificationCampaign>(`/admin/notifications/campaigns/${id}`),
   create: (body: CreateAdminNotificationCampaignRequest) =>
     api.post<AdminNotificationCampaign>('/admin/notifications/campaigns', body),
+  createAndSend: async (body: CreateAdminNotificationCampaignRequest) => {
+    const created = await pushCampaignsApi.create({ ...body, sendImmediately: false, scheduledAt: undefined })
+    return pushCampaignsApi.send(created.id)
+  },
   estimateAudience: (body: EstimateAudienceRequest) =>
     api.post<EstimateAudienceResponse>('/admin/notifications/campaigns/estimate-audience', body),
   send: (id: Uuid) => api.post<AdminNotificationCampaign>(`/admin/notifications/campaigns/${id}/send`),

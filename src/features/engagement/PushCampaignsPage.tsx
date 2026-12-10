@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ApiError } from '../../api/client'
 import { pushCampaignsApi } from '../../api/endpoints'
@@ -61,6 +61,7 @@ function readEstimate(res: EstimateAudienceResponse | undefined) {
 }
 
 export function PushCampaignsPage() {
+  const qc = useQueryClient()
   const { values, set, page } = useUrlFilters(FILTER_KEYS)
   const status = (values.status || '') as AdminNotificationCampaignStatus | ''
 
@@ -107,26 +108,33 @@ export function PushCampaignsPage() {
     retry: false,
   })
 
-  const createMutation = useApiMutation(pushCampaignsApi.create, {
-    invalidate: [['push-campaigns']],
-    success: (c) =>
-      c.status === 'SENT' || c.status === 'SENDING'
-        ? 'Campanha push colocada em envio.'
-        : c.status === 'SCHEDULED'
-          ? `Campanha agendada para ${formatDateTime(c.scheduledAt)}.`
-          : 'Rascunho de campanha guardado.',
-    onSuccess: () => {
-      setTitle('')
-      setBody('')
-      setImageUrl('')
-      setDeepLink('')
-      setFiamTriggerEvent('')
-      setDataPairs([])
-      setScheduledAt('')
-      setSendMode('draft')
-      setTouched(false)
+  const createMutation = useApiMutation(
+    ({ req, sendNow }: { req: CreateAdminNotificationCampaignRequest; sendNow: boolean }) =>
+      sendNow ? pushCampaignsApi.createAndSend(req) : pushCampaignsApi.create({ ...req, sendImmediately: false }),
+    {
+      invalidate: [['push-campaigns']],
+      success: (c, { sendNow }) =>
+        sendNow || c?.status === 'SENT' || c?.status === 'SENDING'
+          ? 'Campanha push colocada em envio.'
+          : c?.status === 'SCHEDULED'
+            ? `Campanha agendada para ${formatDateTime(c.scheduledAt)}.`
+            : 'Rascunho de campanha guardado.',
+      onSuccess: () => {
+        setTitle('')
+        setBody('')
+        setImageUrl('')
+        setDeepLink('')
+        setFiamTriggerEvent('')
+        setDataPairs([])
+        setScheduledAt('')
+        setSendMode('draft')
+        setTouched(false)
+      },
+      onError: (_err, { sendNow }) => {
+        if (sendNow) void qc.invalidateQueries({ queryKey: ['push-campaigns'] })
+      },
     },
-  })
+  )
 
   const sendMutation = useApiMutation((id: string) => pushCampaignsApi.send(id), {
     invalidate: [['push-campaigns']],
@@ -179,10 +187,10 @@ export function PushCampaignsPage() {
       respectQuietHours,
       respectMarketingCap,
       saveToInbox,
-      sendImmediately: sendMode === 'now' ? true : undefined,
+      sendImmediately: false,
       scheduledAt: sendMode === 'schedule' && scheduledIso ? scheduledIso : undefined,
     }
-    createMutation.mutate(req)
+    createMutation.mutate({ req, sendNow: sendMode === 'now' })
   }
 
   return (

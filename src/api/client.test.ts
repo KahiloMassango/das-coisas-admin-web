@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, api, buildUrl, request, setPasswordChangeHandler } from './client'
+import { pushCampaignsApi } from './endpoints'
 import { getSession, setSession } from './session'
 
 const user = { id: 'u1', roles: ['ADMIN'], firstName: 'Ana', mustChangePassword: false }
@@ -159,5 +160,29 @@ describe('buildUrl', () => {
     fetchMock.mockResolvedValueOnce(ok({ key: 'ldc.delivery.pool-radius-km' }))
     await api.delete('/admin/settings/ldc.delivery.pool-radius-km', { reason: 'reset' })
     expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/admin/settings/ldc.delivery.pool-radius-km?reason=reset')
+  })
+})
+
+describe('pushCampaignsApi.createAndSend', () => {
+  it('creates a draft with sendImmediately=false and then posts /send so the transaction commits first', async () => {
+    fetchMock
+      .mockResolvedValueOnce(ok({ id: 'camp-1', status: 'DRAFT' }))
+      .mockResolvedValueOnce(ok({ id: 'camp-1', status: 'SENT' }))
+
+    const res = await pushCampaignsApi.createAndSend({
+      title: 'Promo',
+      body: 'Tudo com desconto',
+      targetAudience: 'ALL_BUYERS',
+      sendImmediately: true,
+    })
+
+    expect(res).toEqual({ id: 'camp-1', status: 'SENT' })
+    expect(fetchMock.mock.calls).toHaveLength(2)
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/admin/notifications/campaigns')
+    expect(JSON.parse(String((fetchMock.mock.calls[0][1] as RequestInit).body))).toMatchObject({
+      title: 'Promo',
+      sendImmediately: false,
+    })
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/admin/notifications/campaigns/camp-1/send')
   })
 })
