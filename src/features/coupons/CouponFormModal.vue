@@ -37,13 +37,16 @@ const mutation = useApiMutation(
 )
 
 const server = computed(() => (mutation.error.value instanceof ApiError ? mutation.error.value.fieldErrors : {}))
-const num = (s) => (s.trim() === '' ? null : Number(s.replace(',', '.')))
+const num = (value) => {
+  if (value == null || String(value).trim() === '') return null
+  return Number(String(value).replace(',', '.'))
+}
 
 const startsAt = computed(() => localInputToInstant(form.value.startsAt))
 const endsAt = computed(() => localInputToInstant(form.value.endsAt))
 const v = computed(() => num(form.value.value))
 
-const local = computed(() => {
+function localErrors() {
   const maxD = num(form.value.maxDiscount)
   const minS = num(form.value.minSubtotal)
   return {
@@ -68,15 +71,15 @@ const local = computed(() => {
         : undefined,
     usageLimitPerUser: !(Number(form.value.usageLimitPerUser) >= 1) ? 'Pelo menos 1.' : undefined,
   }
-})
+}
 
 function err(k) {
-  return server.value[k] ?? (touched.value ? local.value[k] : undefined)
+  return server.value[k] ?? (touched.value ? localErrors()[k] : undefined)
 }
 
 function onSubmit() {
   touched.value = true
-  if (Object.values(local.value).some(Boolean)) return
+  if (Object.values(localErrors()).some(Boolean)) return
   const money = (s) => (num(s) === null ? null : num(s).toFixed(2))
   mutation.mutate({
     ...(props.coupon ? { version: props.coupon.version } : { code: form.value.code }),
