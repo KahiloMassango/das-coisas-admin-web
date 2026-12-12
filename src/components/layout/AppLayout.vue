@@ -168,7 +168,7 @@ const role = computed(() => (hasRole(user.value, 'SUPER_USER') ? 'Super utilizad
         <div class="container-fluid">
           <div class="row">
             <div class="col-12 text-center text-muted fs-13">
-              {{ YEAR }} © Loja das Coisas — Backoffice da plataforma
+              {{ YEAR }} © Loja das Coisas
             </div>
           </div>
         </div>

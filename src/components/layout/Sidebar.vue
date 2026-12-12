@@ -85,8 +85,10 @@ const groups = computed(() => {
   <div class="main-nav">
     <div class="logo-box">
       <RouterLink to="/" class="brand" aria-label="Loja das Coisas — painel">
-        <span class="brand-mark">LdC</span>
+        <!-- <span class="brand-mark">LdC</span> -->
+        <img src="/images/logo.svg" alt="Loja das Coisas" class="brand-logo"/>
         <span class="brand-name">Loja das Coisas</span>
+        
       </RouterLink>
     </div>
     <div class="scrollbar sidebar-scroll">

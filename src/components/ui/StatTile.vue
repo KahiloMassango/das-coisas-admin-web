@@ -26,7 +26,7 @@ defineProps({
           </div>
         </div>
         <div :class="`avatar-md bg-${tone} bg-opacity-10 rounded flex-shrink-0`">
-          <Icon :name="icon" :class="`avatar-title fs-32 text-${tone}`" />
+          <Icon :name="icon" :class="`avatar-title fs-32 text-${tone}`" class="d-flex align-items-center justify-content-center" />
         </div>
       </div>
     </div>
