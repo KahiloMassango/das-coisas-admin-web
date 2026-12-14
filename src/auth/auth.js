@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import { ApiError, setPasswordChangeHandler } from '../api/client'
 import { authApi } from '../api/endpoints'
 import { getSession, isAdmin, sessionFromAuth, setSession, subscribeSession } from '../api/session'
+import { unregisterPushDevice } from '../lib/firebaseNotifications'
 
 const session = ref(getSession())
 let queryClientRef = null
@@ -34,6 +35,11 @@ async function login(phoneNumber, password) {
 async function logout() {
   const s = getSession()
   if (s) {
+    try {
+      await unregisterPushDevice()
+    } catch {
+      // Never block logout if push device cleanup fails.
+    }
     try {
       await authApi.logout(s.refreshToken)
     } catch {

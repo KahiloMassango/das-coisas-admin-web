@@ -40,6 +40,21 @@ Use **Build Type: `Dockerfile`** (default path `Dockerfile`, container port `80`
 - **Health check path**: `/healthz`
 - **Optional build argument**: `VITE_API_BASE_URL` — only needed if calling a CORS-enabled backend directly instead of using the built-in Nginx proxy.
 
+## Firebase Push Notifications
+
+The backoffice supports receiving real-time `ADMIN_ALERT` push notifications via Firebase Cloud Messaging (Web Push).
+Configure the following build-time environment variables (see `.env.example`):
+
+- `VITE_FIREBASE_API_KEY`
+- `VITE_FIREBASE_AUTH_DOMAIN`
+- `VITE_FIREBASE_PROJECT_ID`
+- `VITE_FIREBASE_STORAGE_BUCKET`
+- `VITE_FIREBASE_MESSAGING_SENDER_ID`
+- `VITE_FIREBASE_APP_ID`
+- `VITE_FIREBASE_VAPID_KEY`
+
+When configured and notification permission is granted in the Alerts dropdown, the app obtains an FCM web token using `/firebase-messaging-sw.js` and registers it with the backend via `POST /api/v1/me/devices` (`app: 'ADMIN_WEB'`, `platform: 'WEB'`), unregistering it on logout via `DELETE /api/v1/me/devices/{fcmToken}`.
+
 ## Layout
 
 ```

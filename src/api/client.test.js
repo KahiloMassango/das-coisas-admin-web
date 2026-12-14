@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, api, buildUrl, request, setPasswordChangeHandler } from './client'
-import { pushCampaignsApi } from './endpoints'
+import { devicesApi, pushCampaignsApi } from './endpoints'
 import { getSession, setSession } from './session'
 
 const user = { id: 'u1', roles: ['ADMIN'], firstName: 'Ana', mustChangePassword: false }
@@ -183,5 +183,35 @@ describe('pushCampaignsApi.createAndSend', () => {
       sendImmediately: false,
     })
     expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/admin/notifications/campaigns/camp-1/send')
+  })
+})
+
+describe('devicesApi', () => {
+  it('registers an ADMIN_WEB FCM device via POST /api/v1/me/devices', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
+
+    const payload = {
+      fcmToken: 'fcm-token-123',
+      app: 'ADMIN_WEB',
+      platform: 'WEB',
+      appVersion: 1,
+      timezone: 'Africa/Luanda',
+    }
+    await expect(devicesApi.register(payload)).resolves.toBeUndefined()
+
+    expect(fetchMock.mock.calls).toHaveLength(1)
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/me/devices')
+    expect(fetchMock.mock.calls[0][1].method).toBe('POST')
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body))).toEqual(payload)
+  })
+
+  it('unregisters a device via DELETE /api/v1/me/devices/{encodedToken}', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
+
+    await expect(devicesApi.unregister('token:with/special?chars=1')).resolves.toBeUndefined()
+
+    expect(fetchMock.mock.calls).toHaveLength(1)
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/me/devices/token%3Awith%2Fspecial%3Fchars%3D1')
+    expect(fetchMock.mock.calls[0][1].method).toBe('DELETE')
   })
 })

@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import { notificationsApi } from '../../api/endpoints'
 import { formatDateTime } from '../../lib/format'
 import { alertKindLabel } from '../../lib/labels'
+import { usePushNotifications } from '../../lib/firebaseNotifications'
 import { Icon, Spinner } from '../ui'
 import { useDropdown } from './useDropdown'
 
@@ -21,6 +22,13 @@ const notificationsKey = ['notifications']
 const { open: ddOpen, setOpen: setDdOpen, toggle: toggleDd, elRef: ddRef } = useDropdown()
 const router = useRouter()
 const qc = useQueryClient()
+const {
+  permission: pushPermission,
+  status: pushStatus,
+  isConfigured: pushConfigured,
+  isSupported: pushSupported,
+  enablePushNotifications,
+} = usePushNotifications()
 
 const { data, isLoading } = useQuery({
   queryKey: notificationsKey,
@@ -83,6 +91,49 @@ function kindMeta(n) {
         >
           Marcar todos como lidos
         </button>
+      </div>
+      <div
+        v-if="pushConfigured && pushSupported"
+        class="px-3 py-2 border-bottom bg-light-subtle d-flex align-items-center justify-content-between gap-2 fs-12"
+      >
+        <template v-if="pushPermission === 'default'">
+          <span class="text-muted">Receber alertas em tempo real</span>
+          <button
+            type="button"
+            class="btn btn-sm btn-soft-primary d-inline-flex align-items-center gap-1"
+            :disabled="pushStatus === 'registering'"
+            @click="enablePushNotifications()"
+          >
+            <Spinner v-if="pushStatus === 'registering'" small />
+            <Icon v-else name="bx-bell-plus" class="fs-14" />
+            <span>Ativar notificações push</span>
+          </button>
+        </template>
+        <template v-else-if="pushPermission === 'granted' && pushStatus === 'registered'">
+          <span class="text-muted d-inline-flex align-items-center gap-1">
+            <Icon name="bx-check-circle" class="fs-15 text-success" />
+            <span>Notificações push ativas</span>
+          </span>
+        </template>
+        <template v-else-if="pushPermission === 'granted' && pushStatus === 'error'">
+          <span class="text-danger">Falha ao ativar push</span>
+          <button
+            type="button"
+            class="btn btn-sm btn-soft-danger"
+            @click="enablePushNotifications()"
+          >
+            Tentar ativar push
+          </button>
+        </template>
+        <template v-else-if="pushPermission === 'granted'">
+          <span class="text-muted d-inline-flex align-items-center gap-1">
+            <Spinner v-if="pushStatus === 'registering'" small />
+            <span>A sincronizar notificações push…</span>
+          </span>
+        </template>
+        <template v-else-if="pushPermission === 'denied'">
+          <span class="text-muted">Notificações bloqueadas no navegador.</span>
+        </template>
       </div>
       <div class="alerts-scroll">
         <div v-if="isLoading" class="p-3 text-center">

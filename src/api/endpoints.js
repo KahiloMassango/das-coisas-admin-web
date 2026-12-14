@@ -199,3 +199,9 @@ export const platformSettingsApi = {
   reset: (key, reason) =>
     api.delete(`/admin/settings/${encodeURIComponent(key)}`, reason ? { reason } : undefined),
 }
+
+// ---------- push devices (FCM web token registration) ----------
+export const devicesApi = {
+  register: (body) => api.post('/me/devices', body),
+  unregister: (fcmToken) => api.delete(`/me/devices/${encodeURIComponent(fcmToken)}`),
+}
