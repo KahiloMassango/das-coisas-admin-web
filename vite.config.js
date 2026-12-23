@@ -4,7 +4,7 @@ import { defineConfig, loadEnv } from 'vite'
 // The backend has no CORS configuration, so in development every /api call goes through this proxy.
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  const target = env.VITE_API_PROXY_TARGET || 'http://localhost:9091'
+  const target = env.VITE_API_PROXY_TARGET || 'https://admin.lojadascoisas.turango.app'
   return {
     plugins: [vue()],
     server: {
