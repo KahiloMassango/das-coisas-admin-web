@@ -138,7 +138,7 @@ const remaining = computed(() =>
 
     <template v-else>
       <p class="text-muted fs-13">
-        Gera um token de pré-visualização (30 min). Abra a Store App com uma conta de administrador e leia o QR: a página inicial mostra
+        Gera um token de pré-visualização (30 min). Abra a app com uma conta de administrador e leia o QR: a página inicial mostra
         esta campanha com a faixa “PRÉ-VISUALIZAÇÃO” e sem registo de analytics.
       </p>
       <div class="row g-2 mb-3">

@@ -54,7 +54,9 @@ html[data-menu-size='condensed'] .main-nav .brand-name { display: none; }
 .delivery-code { font-family: var(--bs-font-monospace); letter-spacing: .3em; font-size: 1.5rem; }
 .temp-password { font-family: var(--bs-font-monospace); font-size: 1.25rem; letter-spacing: .08em; }
 
-/* Campaign editor */
+/* Campaigns */
+/* !important: the theme forces `top: 100% !important` on open menus. */
+.dropdown-menu.campaign-row-menu.show { position: fixed; top: var(--menu-top, auto) !important; bottom: var(--menu-bottom, auto); left: auto; margin: 0; z-index: 1050; }
 .section-row { border: 1px solid var(--bs-border-color); border-radius: .5rem; padding: .5rem .75rem; background: var(--bs-body-bg); }
 .section-row.dragging { opacity: .4; }
 .section-row.drag-over { border-color: var(--bs-primary); box-shadow: 0 0 0 2px rgba(var(--bs-primary-rgb), .2); }

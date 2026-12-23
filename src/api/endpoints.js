@@ -127,6 +127,8 @@ export const campaignsApi = {
   resolve: (id, params) => api.get(`/admin/campaigns/${id}/resolve`, { ...params }),
   publish: (id) => api.post(`/admin/campaigns/${id}/publish`),
   archive: (id) => api.post(`/admin/campaigns/${id}/archive`),
+  reopen: (id) => api.post(`/admin/campaigns/${id}/reopen`),
+  remove: (id) => api.delete(`/admin/campaigns/${id}`),
 }
 
 // ---------- reviews ----------

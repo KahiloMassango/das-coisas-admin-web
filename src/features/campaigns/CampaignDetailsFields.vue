@@ -53,17 +53,7 @@ function set(k, v) {
           </select>
         </Field>
       </div>
-      <div class="col-md-4">
-        <Field label="Prioridade" :error="err('priority')" hint="Maior ganha quando há sobreposição.">
-          <input
-            type="number"
-            :class="inputCls(err('priority'))"
-            :value="modelValue.priority"
-            @input="set('priority', $event.target.value)"
-          />
-        </Field>
-      </div>
-      <div class="col-md-4">
+      <div class="col-md-6">
         <Field label="Início (Luanda)" :required="!modelValue.isDefault" :error="err('startsAt')">
           <input
             type="datetime-local"
@@ -73,7 +63,7 @@ function set(k, v) {
           />
         </Field>
       </div>
-      <div class="col-md-4">
+      <div class="col-md-6">
         <Field label="Fim (Luanda)" :required="!modelValue.isDefault" :error="err('endsAt')">
           <input
             type="datetime-local"

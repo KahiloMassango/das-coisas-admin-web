@@ -33,7 +33,7 @@ const mutation = useApiMutation((id) => clientsApi.deactivate(id), {
 <template>
   <PageTitle
     title="Clientes"
-    subtitle="Contas de compradores registadas na Store App."
+    subtitle="Contas de compradores registadas na app."
     :crumbs="[{ label: 'Painel', to: '/' }, { label: 'Clientes' }]"
   />
   <div class="card">

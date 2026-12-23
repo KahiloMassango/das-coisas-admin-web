@@ -2,17 +2,17 @@
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ApiError } from '../../api/client'
 import { campaignsApi } from '../../api/endpoints'
-import { Badge, Card, ConfirmModal, ErrorAlert, Icon, Loading, PageTitle, Spinner, StatusBadge } from '../../components/ui'
+import { Badge, Card, ErrorAlert, Icon, Loading, PageTitle, Spinner, StatusBadge } from '../../components/ui'
 import { useApiMutation } from '../../components/ui/mutation'
 import { formatDateTime, shortId } from '../../lib/format'
 import { themeLabel } from '../../lib/labels'
 import CampaignBannersTab from './CampaignBannersTab.vue'
+import CampaignConfirmModal from './CampaignConfirmModal.vue'
 import CampaignDetailsCard from './CampaignDetailsCard.vue'
 import CampaignPreviewCard from './CampaignPreviewCard.vue'
 import CampaignSectionsTab from './CampaignSectionsTab.vue'
-import { issueWhere } from './campaignDetails'
+import { campaignActions, hasEnded, issueWhere, startsLater } from './campaignDetails'
 
 const route = useRoute()
 const router = useRouter()
@@ -37,29 +37,10 @@ const validate = useApiMutation(() => campaignsApi.validate(id.value), {
   toastErrors: true,
 })
 
-const publish = useApiMutation(() => campaignsApi.publish(id.value), {
+const reopen = useApiMutation(() => campaignsApi.reopen(id.value), {
   invalidate: invalidateKeys.value,
-  // 409 CAMPAIGN_INVALID carries details.errors: show them in the validation card.
-  onError: (err) => {
-    if (err instanceof ApiError && err.code === 'CAMPAIGN_INVALID' && Array.isArray(err.details.errors)) {
-      validation.value = { errors: err.details.errors, warnings: [] }
-      confirmState.value = null
-    }
-  },
-  success: (c) =>
-    c.status === 'SCHEDULED' ? `Campanha agendada para ${formatDateTime(c.startsAt)}.` : 'Campanha publicada.',
-  onSuccess: () => {
-    confirmState.value = null
-    validation.value = null
-  },
-})
-
-const archive = useApiMutation(() => campaignsApi.archive(id.value), {
-  invalidate: invalidateKeys.value,
-  success: 'Campanha arquivada.',
-  onSuccess: () => {
-    confirmState.value = null
-  },
+  success: 'Campanha reaberta como rascunho. Defina as novas datas e publique.',
+  toastErrors: true,
 })
 
 const duplicate = useApiMutation(() => campaignsApi.duplicate(id.value), {
@@ -70,10 +51,15 @@ const duplicate = useApiMutation(() => campaignsApi.duplicate(id.value), {
 })
 
 const editable = computed(() => campaign.value?.status !== 'ARCHIVED')
-const isDraft = computed(() => campaign.value?.status === 'DRAFT')
-const scheduled = computed(
-  () => !campaign.value?.isDefault && !!campaign.value?.startsAt && new Date(campaign.value.startsAt).getTime() > openedAt,
-)
+const actions = computed(() => (campaign.value ? campaignActions(campaign.value) : {}))
+const scheduled = computed(() => !!campaign.value && startsLater(campaign.value, openedAt))
+const ended = computed(() => !!campaign.value && hasEnded(campaign.value, openedAt))
+
+function onDone(type) {
+  confirmState.value = null
+  validation.value = null
+  if (type === 'remove') router.replace('/campaigns')
+}
 
 const validationOk = computed(() => (validation.value?.errors.length ?? 0) === 0)
 const validationItems = computed(() => {
@@ -116,17 +102,26 @@ const validationItems = computed(() => {
           <Icon name="bx-duplicate" class="me-1" /> Duplicar
         </button>
         <button
-          v-if="campaign.status === 'PUBLISHED' || campaign.status === 'SCHEDULED'"
+          v-if="actions.remove"
           type="button"
-          class="btn btn-dark"
-          @click="
-            () => {
-              archive.reset()
-              confirmState = 'archive'
-            }
-          "
+          class="btn btn-soft-danger"
+          @click="confirmState = 'remove'"
         >
+          <Icon name="bx-trash" class="me-1" /> Eliminar
+        </button>
+        <button v-if="actions.archive" type="button" class="btn btn-dark" @click="confirmState = 'archive'">
           <Icon name="bx-archive" class="me-1" /> Arquivar
+        </button>
+        <button
+          v-if="actions.reopen"
+          type="button"
+          class="btn btn-primary"
+          :disabled="reopen.isPending.value"
+          @click="reopen.mutate(undefined)"
+        >
+          <Spinner v-if="reopen.isPending.value" small />
+          <Icon v-else name="bx-revision" class="me-1" />
+          Reutilizar
         </button>
         <button
           v-if="editable"
@@ -140,15 +135,12 @@ const validationItems = computed(() => {
           Validar
         </button>
         <button
-          v-if="isDraft"
+          v-if="actions.publish"
           type="button"
           class="btn btn-success"
-          @click="
-            () => {
-              publish.reset()
-              confirmState = 'publish'
-            }
-          "
+          :disabled="ended"
+          :title="ended ? 'Defina e guarde novas datas antes de publicar' : undefined"
+          @click="confirmState = 'publish'"
         >
           <Icon name="bx-send" class="me-1" /> {{ scheduled ? 'Agendar' : 'Publicar' }}
         </button>
@@ -165,7 +157,11 @@ const validationItems = computed(() => {
     </div>
     <div v-if="campaign.status === 'ARCHIVED'" class="alert alert-secondary">
       <Icon name="bx-lock-alt" class="me-1" />
-      Campanhas arquivadas não são editáveis. Para alterar esta campanha, duplique-a como novo rascunho.
+      Campanhas arquivadas não são editáveis. Escolha “Reutilizar” para voltar a editar e publicar esta campanha.
+    </div>
+    <div v-if="campaign.status === 'DRAFT' && ended" class="alert alert-info">
+      <Icon name="bx-calendar" class="me-1" />
+      As datas desta campanha já passaram. Defina o novo início e fim, guarde os detalhes e publique.
     </div>
 
     <div class="row">
@@ -232,41 +228,12 @@ const validationItems = computed(() => {
       </div>
     </div>
 
-    <ConfirmModal
-      :open="confirmState === 'publish'"
-      :title="scheduled ? 'Agendar campanha' : 'Publicar campanha'"
-      tone="success"
-      :confirm-label="scheduled ? 'Agendar' : 'Publicar agora'"
-      :pending="publish.isPending.value"
-      :error="
-        publish.error.value instanceof ApiError && publish.error.value.code === 'CAMPAIGN_INVALID'
-          ? null
-          : publish.error.value
-      "
+    <CampaignConfirmModal
+      :action="confirmState"
+      :campaign="campaign"
       @close="confirmState = null"
-      @confirm="publish.mutate(undefined)"
-    >
-      <template #message>
-        {{
-          campaign.isDefault
-            ? 'Este layout passa a ser o padrão e substitui o layout padrão publicado.'
-            : scheduled
-              ? `A campanha fica agendada e entra em vigor a ${formatDateTime(campaign.startsAt)} (até ${formatDateTime(campaign.endsAt)}).`
-              : `A campanha entra em vigor imediatamente, até ${formatDateTime(campaign.endsAt)}.`
-        }}
-        A página inicial da Store App muda sem actualização da app. A publicação é bloqueada se a validação tiver erros.
-      </template>
-    </ConfirmModal>
-    <ConfirmModal
-      :open="confirmState === 'archive'"
-      title="Arquivar campanha"
-      tone="dark"
-      confirm-label="Arquivar"
-      message="A campanha deixa de ser servida. Campanhas arquivadas não podem ser editadas (apenas duplicadas)."
-      :pending="archive.isPending.value"
-      :error="archive.error.value"
-      @close="confirmState = null"
-      @confirm="archive.mutate(undefined)"
+      @done="onDone"
+      @invalid="validation = { errors: $event, warnings: [] }"
     />
   </template>
 </template>

@@ -13,7 +13,6 @@ export function detailsFrom(c) {
     name: c?.name ?? '',
     theme: c?.theme ?? 'DEFAULT',
     isDefault: c?.isDefault ?? false,
-    priority: String(c?.priority ?? 0),
     startsAt: instantToLocalInput(c?.startsAt ?? null),
     endsAt: instantToLocalInput(c?.endsAt ?? null),
   }
@@ -23,8 +22,6 @@ export function detailsFrom(c) {
 export function detailsProblems(v) {
   const out = {}
   if (!v.name.trim()) out.name = 'Obrigatório.'
-  const p = Number(v.priority)
-  if (!Number.isInteger(p) || p < -1000 || p > 1000) out.priority = 'Inteiro entre −1000 e 1000.'
   if (!v.isDefault) {
     const s = localInputToInstant(v.startsAt)
     const e = localInputToInstant(v.endsAt)
@@ -40,7 +37,6 @@ export function detailsToRequest(v) {
     name: v.name.trim(),
     theme: v.theme,
     isDefault: v.isDefault,
-    priority: Number(v.priority) || 0,
     startsAt: localInputToInstant(v.startsAt),
     endsAt: localInputToInstant(v.endsAt),
   }
@@ -50,6 +46,25 @@ export function useDetailsState(initial) {
   const value = ref(initial)
   const touched = ref(false)
   return { value, touched }
+}
+
+/** Publishing schedules the campaign when its window has not started yet; default layouts go live at once. */
+export function startsLater(c, now = Date.now()) {
+  return !c.isDefault && !!c.startsAt && new Date(c.startsAt).getTime() > now
+}
+
+export function hasEnded(c, now = Date.now()) {
+  return !c.isDefault && !!c.endsAt && new Date(c.endsAt).getTime() <= now
+}
+
+/** Lifecycle actions the server accepts for each status. */
+export function campaignActions(c) {
+  return {
+    publish: c.status === 'DRAFT',
+    archive: c.status === 'SCHEDULED' || (c.status === 'PUBLISHED' && !c.isDefault),
+    reopen: c.status === 'ARCHIVED',
+    remove: c.status === 'DRAFT' || c.status === 'ARCHIVED',
+  }
 }
 
 export function extractCampaignErrors(err) {
