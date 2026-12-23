@@ -3,13 +3,14 @@ import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { campaignsApi } from '../../api/endpoints'
-import { Badge, Empty, ErrorAlert, Icon, Loading, PageTitle, Pagination, StatusBadge, Tabs } from '../../components/ui'
+import { Badge, Empty, ErrorAlert, Icon, Loading, PageTitle, Pagination, Tabs } from '../../components/ui'
 import { useApiMutation } from '../../components/ui/mutation'
 import { formatDateTime } from '../../lib/format'
 import { useUrlFilters } from '../../lib/hooks'
 import { themeLabel } from '../../lib/labels'
 import CampaignConfirmModal from './CampaignConfirmModal.vue'
 import CampaignRowMenu from './CampaignRowMenu.vue'
+import CampaignStatus from './CampaignStatus.vue'
 import CreateCampaignModal from './CreateCampaignModal.vue'
 import { campaignActions, startsLater } from './campaignDetails'
 import { usePublishedCampaigns } from './usePublishedCampaigns'
@@ -148,7 +149,7 @@ const duplicate = useApiMutation((id) => campaignsApi.duplicate(id), {
             </td>
             <td>{{ themeLabel(c.theme) }}</td>
             <td>
-              <StatusBadge kind="campaign" :value="c.status" />
+              <CampaignStatus :value="c.status" />
               <div v-if="c.publishedAt" class="text-muted fs-12">Publicada {{ formatDateTime(c.publishedAt) }}</div>
             </td>
             <td class="fs-13 text-nowrap">
