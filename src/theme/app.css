@@ -83,6 +83,10 @@ html[data-bs-theme='dark'] .campaign-status.is-scheduled::before { border-color:
 /* Deep link destination picker */
 .target-results { max-height: 260px; overflow-y: auto; }
 .target-thumb { width: 36px; height: 36px; flex-shrink: 0; border-radius: .375rem; object-fit: cover; background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); display: inline-flex; align-items: center; justify-content: center; }
+.photo-option { width: 64px; height: 64px; padding: 0; border: 2px solid var(--bs-border-color); border-radius: .5rem; overflow: hidden; background: var(--bs-tertiary-bg); }
+.photo-option img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-option:hover { border-color: var(--bs-primary); }
+.photo-option.is-picked { border-color: var(--bs-primary); box-shadow: 0 0 0 2px rgba(var(--bs-primary-rgb), .25); }
 
 /* Charts (hand-written SVG). Series hue = brand orange stepped per mode and validated with the dataviz
    validator: light #e85d22 (≥ 3:1 on the white card), dark #f26a30 (inside the dark lightness band, ≥ 3:1). */
@@ -109,6 +113,8 @@ html[data-bs-theme='dark'] { --chart-series: #E53935; --chart-series-hover: #c03
 
 /* Push & In-App engagement previews */
 .push-preview-card { background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .75rem; padding: .75rem 1rem; box-shadow: var(--bs-box-shadow-sm); }
+.push-preview-img { display: block; width: 100%; max-height: 200px; margin-top: .5rem; border-radius: .5rem; object-fit: cover; }
+.preview-img-broken { padding: .75rem; background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); font-size: 12px; text-align: center; }
 .push-app-badge { width: 20px; height: 20px; border-radius: 5px; background: var(--bs-primary); color: #fff; font-size: 9px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
 
 .inapp-phone-frame { width: 280px; height: 500px; max-width: 100%; border: 8px solid #1f2633; border-radius: 32px; overflow: hidden; background: var(--bs-tertiary-bg); position: relative; margin: 0 auto; }

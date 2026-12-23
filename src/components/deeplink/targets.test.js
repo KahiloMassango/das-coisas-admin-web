@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { merchantsApi, storefrontApi } from '../../api/endpoints'
-import { TARGETS, productCover } from './targets'
+import { TARGETS, productCover, productPhotos } from './targets'
 
 const general = { url: 'general.webp', attributeValueId: null, variantId: null }
 const black = { url: 'black.webp', attributeValueId: 'black', variantId: null }
@@ -29,6 +29,16 @@ describe('product image', () => {
     expect(productCover({ images: [black, general], variants })).toBe('general.webp')
     expect(productCover({ images: [black], variants })).toBe('black.webp')
     expect(productCover({ images: [], variants })).toBeUndefined()
+  })
+
+  it('lists every photo once, cover first', () => {
+    const variants = [{ id: 'v1', isPrimary: true, attributeValueIds: ['white'] }]
+    expect(productPhotos({ images: [general, black, white, black], variants })).toEqual([
+      'white.webp',
+      'general.webp',
+      'black.webp',
+    ])
+    expect(productPhotos({ images: [], variants })).toEqual([])
   })
 })
 

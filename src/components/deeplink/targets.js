@@ -33,6 +33,12 @@ export function productCover({ images = [], variants = [] }) {
   return cover?.url
 }
 
+/** Every photo of the product once, cover first. */
+export function productPhotos(product) {
+  const urls = [productCover(product), ...(product.images ?? []).map((i) => i.url)]
+  return [...new Set(urls.filter(Boolean))]
+}
+
 /** How each kind of destination is searched and how a stored id is turned back into a name. */
 export const TARGETS = {
   product: {
@@ -51,7 +57,14 @@ export const TARGETS = {
     },
     async get(id) {
       const p = await storefrontApi.product(id)
-      return { id: p.id, title: p.name, subtitle: p.merchant?.storeName ?? '', image: productCover(p), isActive: true }
+      return {
+        id: p.id,
+        title: p.name,
+        subtitle: p.merchant?.storeName ?? '',
+        image: productCover(p),
+        images: productPhotos(p),
+        isActive: true,
+      }
     },
   },
   merchant: {

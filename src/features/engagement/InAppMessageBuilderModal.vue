@@ -8,6 +8,8 @@ import { useApiMutation } from '../../components/ui/mutation'
 import { instantToLocalInput, localInputToInstant } from '../../lib/format'
 import AudienceSelector from './AudienceSelector.vue'
 import DeepLinkField from './DeepLinkField.vue'
+import MessageImageField from './MessageImageField.vue'
+import PreviewImage from './PreviewImage.vue'
 import { cleanTargetFilter } from './audienceHelpers'
 
 const IN_APP_AUDIENCES = ['ALL_USERS', 'ALL_BUYERS', 'ALL_MERCHANTS', 'ALL_COURIERS', 'SPECIFIC_USERS', 'SEGMENT']
@@ -165,10 +167,6 @@ function onReload() {
           <textarea v-model="body" :class="inputCls(err('body'))" rows="3" maxlength="1000" />
         </Field>
 
-        <Field label="URL da imagem (opcional)">
-          <input v-model="imageUrl" class="form-control" maxlength="500" placeholder="https://…" />
-        </Field>
-
         <div class="row">
           <div class="col-md-6">
             <Field label="Botão principal (opcional)">
@@ -189,6 +187,8 @@ function onReload() {
           :store-app="targetApp === 'STORE_APP'"
           @incomplete="linkIncomplete = $event"
         />
+
+        <MessageImageField v-model="imageUrl" :deep-link="primaryDeepLink" :store-app="targetApp === 'STORE_APP'" />
 
         <div class="row">
           <div class="col-md-4">
@@ -280,7 +280,7 @@ function onReload() {
           </div>
           <div :class="`inapp-overlay layout-${layoutType}`">
             <div class="inapp-surface">
-              <img v-if="imageUrl.trim()" :src="imageUrl.trim()" alt="" class="inapp-img" />
+              <PreviewImage v-if="imageUrl.trim()" :src="imageUrl.trim()" class="inapp-img" />
               <div class="inapp-content">
                 <div class="fw-bold fs-14 mb-1">{{ title.trim() || 'Título da mensagem' }}</div>
                 <div class="fs-12 text-muted mb-2">

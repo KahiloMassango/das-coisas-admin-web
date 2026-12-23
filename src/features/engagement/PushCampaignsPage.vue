@@ -28,6 +28,8 @@ import { useDebounced, useUrlFilters } from '../../lib/hooks'
 import { audienceLabel, notificationCategoryLabel } from '../../lib/labels'
 import AudienceSelector from './AudienceSelector.vue'
 import DeepLinkField from './DeepLinkField.vue'
+import MessageImageField from './MessageImageField.vue'
+import PreviewImage from './PreviewImage.vue'
 import { cleanTargetFilter } from './audienceHelpers'
 
 const FILTER_KEYS = ['status']
@@ -249,30 +251,22 @@ function handleSubmit() {
           <textarea v-model="body" :class="inputCls(err('body'))" rows="3" maxlength="500" />
         </Field>
 
-        <div class="row">
-          <div class="col-md-6">
-            <Field label="URL da imagem (opcional)">
-              <input v-model="imageUrl" class="form-control" maxlength="500" placeholder="https://…" />
-            </Field>
-          </div>
-          <div class="col-md-6">
-            <Field label="Evento FIAM (opcional)" hint="Dispara evento no Firebase In-App Messaging ao chegar.">
-              <input
-                v-model="fiamTriggerEvent"
-                class="form-control"
-                maxlength="100"
-                placeholder="ex.: promo_flash_open"
-              />
-            </Field>
-          </div>
-        </div>
-
         <DeepLinkField
           v-model="deepLink"
           :error="err('deepLink')"
           :store-app="!['ALL_COURIERS', 'ALL_MERCHANTS'].includes(audience)"
           @incomplete="linkIncomplete = $event"
         />
+
+        <MessageImageField
+          v-model="imageUrl"
+          :deep-link="deepLink"
+          :store-app="!['ALL_COURIERS', 'ALL_MERCHANTS'].includes(audience)"
+        />
+
+        <Field label="Evento FIAM (opcional)" hint="Dispara evento no Firebase In-App Messaging ao chegar.">
+          <input v-model="fiamTriggerEvent" class="form-control" maxlength="100" placeholder="ex.: promo_flash_open" />
+        </Field>
 
         <div class="mb-3">
           <div class="d-flex align-items-center justify-content-between mb-1">
@@ -404,22 +398,11 @@ function handleSubmit() {
               </div>
               <span class="fs-11 text-muted">agora</span>
             </div>
-            <div class="d-flex gap-2 align-items-start">
-              <div class="flex-grow-1 min-w-0">
-                <div class="fw-semibold fs-14 text-dark text-break">{{ title.trim() || 'Título da notificação' }}</div>
-                <div class="fs-13 text-muted text-break">
-                  {{ body.trim() || 'O texto da notificação push aparece aqui tal como no telemóvel.' }}
-                </div>
-              </div>
-              <img
-                v-if="imageUrl.trim()"
-                :src="imageUrl.trim()"
-                alt=""
-                class="rounded object-fit-cover flex-shrink-0"
-                width="48"
-                height="48"
-              />
+            <div class="fw-semibold fs-14 text-dark text-break">{{ title.trim() || 'Título da notificação' }}</div>
+            <div class="fs-13 text-muted text-break">
+              {{ body.trim() || 'O texto da notificação push aparece aqui tal como no telemóvel.' }}
             </div>
+            <PreviewImage v-if="imageUrl.trim()" :src="imageUrl.trim()" class="push-preview-img" />
             <div v-if="deepLink.trim() || fiamTriggerEvent.trim()" class="d-flex flex-wrap gap-1 mt-2 pt-2 border-top">
               <code v-if="deepLink.trim()" class="fs-11">{{ deepLink.trim() }}</code>
               <Badge v-if="fiamTriggerEvent.trim()" tone="info">FIAM: {{ fiamTriggerEvent.trim() }}</Badge>
@@ -552,6 +535,7 @@ function handleSubmit() {
 
   <Modal v-if="detailCampaign" open size="lg" :title="detailCampaign.title" @close="detailCampaign = null">
     <p class="mb-3">{{ detailCampaign.body }}</p>
+    <PreviewImage v-if="detailCampaign.imageUrl" :src="detailCampaign.imageUrl" class="push-preview-img mb-3" />
     <KeyValue>
       <KeyValueRow label="Estado">
         <StatusBadge kind="pushCampaign" :value="detailCampaign.status" />
