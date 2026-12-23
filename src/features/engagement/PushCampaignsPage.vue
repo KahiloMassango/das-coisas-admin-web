@@ -403,9 +403,8 @@ function handleSubmit() {
               {{ body.trim() || 'O texto da notificação push aparece aqui tal como no telemóvel.' }}
             </div>
             <PreviewImage v-if="imageUrl.trim()" :src="imageUrl.trim()" class="push-preview-img" />
-            <div v-if="deepLink.trim() || fiamTriggerEvent.trim()" class="d-flex flex-wrap gap-1 mt-2 pt-2 border-top">
-              <code v-if="deepLink.trim()" class="fs-11">{{ deepLink.trim() }}</code>
-              <Badge v-if="fiamTriggerEvent.trim()" tone="info">FIAM: {{ fiamTriggerEvent.trim() }}</Badge>
+            <div v-if="fiamTriggerEvent.trim()" class="d-flex flex-wrap gap-1 mt-2 pt-2 border-top">
+              <Badge tone="info">FIAM: {{ fiamTriggerEvent.trim() }}</Badge>
             </div>
           </div>
         </div>
