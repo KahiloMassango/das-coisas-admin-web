@@ -25,7 +25,7 @@ const dirty = computed(() => JSON.stringify(value.value) !== original)
 const save = useApiMutation(
   () => campaignsApi.update(props.campaign.id, { ...detailsToRequest(value.value), version: props.campaign.version }),
   {
-    invalidate: computed(() => [['campaigns'], ['campaign-resolve', props.campaign.id]]).value,
+    invalidate: [['campaigns']],
     refreshOnConflict: false,
     success: 'Detalhes guardados.',
     onSuccess: (updated) => {

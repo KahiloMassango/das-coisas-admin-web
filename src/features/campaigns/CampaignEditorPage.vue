@@ -30,8 +30,6 @@ const { data: campaign, isLoading, error, refetch } = useQuery({
   queryFn: () => campaignsApi.get(id.value),
 })
 
-const invalidateKeys = computed(() => [['campaigns'], ['campaign-resolve', id.value]])
-
 const validate = useApiMutation(() => campaignsApi.validate(id.value), {
   onSuccess: (res) => {
     validation.value = res
@@ -40,7 +38,7 @@ const validate = useApiMutation(() => campaignsApi.validate(id.value), {
 })
 
 const reopen = useApiMutation(() => campaignsApi.reopen(id.value), {
-  invalidate: invalidateKeys.value,
+  invalidate: [['campaigns']],
   success: 'Campanha reaberta como rascunho. Defina as novas datas e publique.',
   toastErrors: true,
 })

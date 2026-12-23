@@ -20,7 +20,7 @@ const qc = useQueryClient()
 const { active, defaultLayout } = usePublishedCampaigns()
 
 const publish = useApiMutation((c) => campaignsApi.publish(c.id), {
-  invalidate: [['campaigns'], ['campaign-resolve']],
+  invalidate: [['campaigns']],
   success: (c) =>
     c.status === 'SCHEDULED' ? `Campanha agendada para ${formatDateTime(c.startsAt)}.` : 'Campanha publicada.',
   onSuccess: () => emit('done', 'publish'),
@@ -31,7 +31,7 @@ const publish = useApiMutation((c) => campaignsApi.publish(c.id), {
 })
 
 const archive = useApiMutation((c) => campaignsApi.archive(c.id), {
-  invalidate: [['campaigns'], ['campaign-resolve']],
+  invalidate: [['campaigns']],
   success: 'Campanha arquivada. Pode reutilizá-la quando quiser.',
   onSuccess: () => emit('done', 'archive'),
 })

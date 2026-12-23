@@ -23,7 +23,6 @@ const save = useApiMutation(
   {
     invalidate: [
       ['campaigns', 'detail', props.campaign.id],
-      ['campaign-resolve', props.campaign.id],
     ],
     refreshOnConflict: false,
     success: 'Banners guardados.',

@@ -124,7 +124,6 @@ export const campaignsApi = {
   validate: (id) => api.post(`/admin/campaigns/${id}/validate`),
   preview: (id, simulateVariant, simulateAt) =>
     api.post(`/admin/campaigns/${id}/preview`, { simulateVariant, simulateAt }),
-  resolve: (id, params) => api.get(`/admin/campaigns/${id}/resolve`, { ...params }),
   publish: (id) => api.post(`/admin/campaigns/${id}/publish`),
   archive: (id) => api.post(`/admin/campaigns/${id}/archive`),
   reopen: (id) => api.post(`/admin/campaigns/${id}/reopen`),
