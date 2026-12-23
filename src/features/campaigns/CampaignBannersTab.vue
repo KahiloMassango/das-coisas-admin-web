@@ -11,9 +11,10 @@ import { extractCampaignErrors } from './campaignDetails'
 const props = defineProps({
   campaign: { type: Object, required: true },
   editable: { type: Boolean, required: true },
+  sectionTypes: { type: Array, required: true },
 })
 
-const emit = defineEmits(['reload', 'live-errors'])
+const emit = defineEmits(['reload', 'live-errors', 'add-section'])
 
 const qc = useQueryClient()
 
@@ -51,11 +52,13 @@ function onReload() {
 <template>
   <ConflictBanner :error="save.error.value" :on-reload="onReload" />
   <BannersEditor
-    :key="`${campaign.version}:${JSON.stringify(campaign.banners)}`"
+    :key="JSON.stringify(campaign.banners)"
+    :has-section="sectionTypes.includes('CAMPAIGN_BANNER')"
     :banners="campaign.banners"
     :editable="editable"
     :pending="save.isPending.value"
     :error="isInvalidError || isConflictError ? null : save.error.value"
     @save="(b) => save.mutate(b)"
+    @add-section="$emit('add-section')"
   />
 </template>

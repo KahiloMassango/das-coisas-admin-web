@@ -114,8 +114,8 @@ const view = computed(() => {
         Pode reutilizá-la depois.
       </template>
       <template v-else>
-        <strong>{{ campaign.name }}</strong> será eliminada com as suas secções e banners. Esta acção não pode ser
-        anulada.
+        <strong>{{ campaign.name }}</strong> será eliminada com as suas secções, banners e imagens enviadas que
+        não sejam usadas noutro sítio. Esta acção não pode ser anulada.
       </template>
     </template>
     <div v-if="issues" class="alert alert-danger mb-0" role="alert">

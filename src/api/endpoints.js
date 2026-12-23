@@ -131,6 +131,17 @@ export const campaignsApi = {
   remove: (id) => api.delete(`/admin/campaigns/${id}`),
 }
 
+// ---------- uploads (pre-signed, campaign banner images) ----------
+export const uploadsApi = {
+  create: (body) => api.post('/admin/uploads', body),
+}
+
+// ---------- storefront lookups (public endpoints) ----------
+export const storefrontApi = {
+  searchProducts: (q, size = 8) => api.get('/search', { q, size }),
+  product: (id) => api.get(`/products/${encodeURIComponent(id)}`),
+}
+
 // ---------- reviews ----------
 export const reviewsApi = {
   list: (f) => api.get('/admin/reviews', f),

@@ -1,7 +1,12 @@
 <script setup>
 import { computed, ref } from 'vue'
+import DestinationPicker from '../../components/deeplink/DestinationPicker.vue'
 import { Card, ErrorAlert, Icon } from '../../components/ui'
+import { MAX_DEEP_LINK } from '../../lib/deepLinks'
+import BannerImageField from './BannerImageField.vue'
 import { DEEP_LINK_RE } from './campaignDetails'
+
+const MAX_BANNERS = 10
 
 let seq = 0
 const toRows = (banners) =>
@@ -22,22 +27,27 @@ const props = defineProps({
   editable: { type: Boolean, required: true },
   pending: { type: Boolean, required: true },
   error: { type: null, default: null },
+  /** Whether the "Banners da campanha" section is in the sections editor. */
+  hasSection: { type: Boolean, required: true },
 })
 
-const emit = defineEmits(['save'])
+const emit = defineEmits(['save', 'add-section'])
 
 const rows = ref(toRows(props.banners))
 const touched = ref(false)
+const uploading = ref(new Set())
 const original = computed(() => JSON.stringify(fromRows(toRows(props.banners))))
 const dirty = computed(() => JSON.stringify(fromRows(rows.value)) !== original.value)
 
 const problems = computed(() =>
   rows.value.map((r) => ({
-    imageUrl: !r.imageUrl.trim() ? 'Obrigatório.' : undefined,
+    imageUrl: !r.imageUrl.trim() ? 'Escolha uma imagem.' : undefined,
     deepLink: !DEEP_LINK_RE.test(r.deepLink.trim())
-      ? 'ldc://product|category|merchant|campaign|search/…'
-      : undefined,
-    altText: !r.altText.trim() ? 'Obrigatório.' : undefined,
+      ? 'Escolha o que o banner abre.'
+      : r.deepLink.trim().length > MAX_DEEP_LINK
+        ? 'O texto é demasiado longo.'
+        : undefined,
+    altText: !r.altText.trim() ? 'Descreva a imagem.' : undefined,
   })),
 )
 const invalid = computed(() => problems.value.some((p) => p.imageUrl || p.deepLink || p.altText))
@@ -56,10 +66,24 @@ function move(i, d) {
 
 function removeRow(key) {
   rows.value = rows.value.filter((x) => x.key !== key)
+  setUploading(key, false)
 }
 
 function addBanner() {
-  rows.value = [...rows.value, { key: `b${++seq}`, imageUrl: '', deepLink: 'ldc://campaign/', altText: '' }]
+  rows.value = [...rows.value, { key: `b${++seq}`, imageUrl: '', deepLink: '', altText: '' }]
+}
+
+function setUploading(key, active) {
+  const next = new Set(uploading.value)
+  if (active) next.add(key)
+  else next.delete(key)
+  uploading.value = next
+}
+
+function reset() {
+  rows.value = toRows(props.banners)
+  uploading.value = new Set()
+  touched.value = false
 }
 
 function save() {
@@ -75,63 +99,64 @@ function save() {
         type="button"
         class="btn btn-sm btn-light"
         :disabled="!dirty || pending"
-        @click="rows = toRows(banners)"
+        @click="reset"
       >
         Repor
       </button>
-      <button type="button" class="btn btn-sm btn-primary" :disabled="!dirty || pending" @click="save">
+      <button type="button" class="btn btn-sm btn-primary" :disabled="!dirty || pending || uploading.size > 0" @click="save">
         <span v-if="pending" class="spinner-border spinner-border-sm me-1" />
         Guardar banners
       </button>
     </template>
 
-    <p class="text-muted fs-13">
-      Mostrados pela secção “Banners da campanha”. Imagem 16:7 com pelo menos 1080 px de largura. Deep link no formato
-      <code>ldc://product/…</code>, <code>ldc://category/…</code>, <code>ldc://merchant/…</code>,
-      <code>ldc://campaign/…</code> ou <code>ldc://search/…</code>.
-    </p>
+    <p class="text-muted fs-13">Mostrados em carrossel na secção “Banners da campanha”, pela ordem abaixo.</p>
+    <div
+      v-if="editable && rows.length > 0 && !hasSection"
+      class="alert alert-warning py-2 fs-13 d-flex flex-wrap align-items-center gap-2"
+    >
+      <span class="flex-grow-1">
+        Os banners não vão aparecer: falta a secção “Banners da campanha”.
+      </span>
+      <button type="button" class="btn btn-sm btn-warning" @click="$emit('add-section')">Adicionar secção</button>
+    </div>
+    <div v-if="editable && rows.length === 0 && hasSection" class="alert alert-warning py-2 fs-13">
+      A secção “Banners da campanha” está na página, mas ainda não tem banners. Sem eles não é possível publicar.
+    </div>
     <ErrorAlert v-if="error !== null && error !== undefined" :error="error" />
     <div v-if="rows.length === 0" class="text-muted text-center py-3 border rounded mb-3">Sem banners.</div>
     <div class="d-flex flex-column gap-3 mb-3">
       <div v-for="(r, i) in rows" :key="r.key" class="section-row">
-        <div class="d-flex gap-3">
-          <div class="flex-shrink-0" style="width: 128px">
-            <div class="ratio rounded overflow-hidden bg-light" :style="{ '--bs-aspect-ratio': `${(7 / 16) * 100}%` }">
-              <img v-if="r.imageUrl" :src="r.imageUrl" :alt="r.altText" class="object-fit-cover" />
-              <div v-else class="d-flex align-items-center justify-content-center text-muted">
-                <Icon name="bx-image" class="fs-24" />
-              </div>
-            </div>
-            <div class="text-center fs-12 text-muted mt-1">#{{ i + 1 }}</div>
+        <div class="d-flex flex-wrap flex-sm-nowrap gap-3">
+          <div class="flex-shrink-0 banner-image-col">
+            <BannerImageField
+              :model-value="r.imageUrl"
+              :error="touched ? problems[i]?.imageUrl : undefined"
+              :disabled="!editable"
+              @update:model-value="update(r.key, { imageUrl: $event })"
+              @uploading="setUploading(r.key, $event)"
+            />
+            <div class="fs-12 text-muted mt-1">Banner {{ i + 1 }}</div>
           </div>
           <div class="flex-grow-1 min-w-0">
-            <input
-              :class="`form-control form-control-sm mb-2${touched && problems[i]?.imageUrl ? ' is-invalid' : ''}`"
-              placeholder="URL da imagem (https://…)"
-              maxlength="500"
-              :value="r.imageUrl"
+            <div class="form-label fs-13 mb-1">Ao tocar, abrir</div>
+            <DestinationPicker
+              class="mb-3"
+              :model-value="r.deepLink"
+              :error="touched ? problems[i]?.deepLink : undefined"
               :disabled="!editable"
-              @input="update(r.key, { imageUrl: $event.target.value })"
+              @update:model-value="update(r.key, { deepLink: $event })"
             />
+            <label class="form-label fs-13 mb-1" :for="`alt-${r.key}`">Descrição da imagem</label>
             <input
-              :class="`form-control form-control-sm mb-2${touched && problems[i]?.deepLink ? ' is-invalid' : ''}`"
-              placeholder="ldc://campaign/black-friday"
-              maxlength="300"
-              :value="r.deepLink"
-              :disabled="!editable"
-              @input="update(r.key, { deepLink: $event.target.value })"
-            />
-            <div v-if="touched && problems[i]?.deepLink" class="invalid-feedback d-block mt-n1 mb-2">
-              {{ problems[i].deepLink }}
-            </div>
-            <input
+              :id="`alt-${r.key}`"
               :class="`form-control form-control-sm${touched && problems[i]?.altText ? ' is-invalid' : ''}`"
-              placeholder="Texto alternativo (acessibilidade)"
+              placeholder="Ex.: Descontos de Natal até 50%"
               maxlength="120"
               :value="r.altText"
               :disabled="!editable"
               @input="update(r.key, { altText: $event.target.value })"
             />
+            <div v-if="touched && problems[i]?.altText" class="invalid-feedback">{{ problems[i].altText }}</div>
           </div>
           <div v-if="editable" class="btn-group-vertical btn-group-sm align-self-start">
             <button type="button" class="btn btn-light" :disabled="i === 0" aria-label="Subir" @click="move(i, -1)">
@@ -153,7 +178,13 @@ function save() {
         </div>
       </div>
     </div>
-    <button v-if="editable" type="button" class="btn btn-sm btn-soft-primary" @click="addBanner">
+    <button
+      v-if="editable"
+      type="button"
+      class="btn btn-sm btn-soft-primary"
+      :disabled="rows.length >= MAX_BANNERS"
+      @click="addBanner"
+    >
       <Icon name="bx-plus" /> Adicionar banner
     </button>
     <div v-if="editable && dirty" class="text-warning fs-12 mt-2">Alterações por guardar.</div>

@@ -12,7 +12,7 @@ import CampaignConfirmModal from './CampaignConfirmModal.vue'
 import CampaignDetailsCard from './CampaignDetailsCard.vue'
 import CampaignPreviewCard from './CampaignPreviewCard.vue'
 import CampaignSectionsTab from './CampaignSectionsTab.vue'
-import { campaignActions, hasEnded, issueWhere, startsLater } from './campaignDetails'
+import { campaignActions, detailsFrom, hasEnded, issueWhere, startsLater } from './campaignDetails'
 
 const route = useRoute()
 const router = useRouter()
@@ -22,6 +22,8 @@ const openedAt = Date.now()
 const validation = ref(null)
 const liveErrors = ref(null)
 const confirmState = ref(null)
+const sectionsTab = ref(null)
+const sectionTypes = ref([])
 
 const { data: campaign, isLoading, error, refetch } = useQuery({
   queryKey: computed(() => ['campaigns', 'detail', id.value]),
@@ -167,7 +169,7 @@ const validationItems = computed(() => {
     <div class="row">
       <div class="col-xxl-7">
         <CampaignDetailsCard
-          :key="`${campaign.version}:${campaign.updatedAt}`"
+          :key="`${campaign.id}:${campaign.status}:${JSON.stringify(detailsFrom(campaign))}`"
           :campaign="campaign"
           :editable="editable"
           @reload="refetch()"
@@ -184,21 +186,25 @@ const validationItems = computed(() => {
           <ul class="mb-0 ps-3 fs-13">
             <li v-for="(issue, idx) in liveErrors" :key="idx">
               <span class="fw-medium">{{ issue.message }}</span>
-              <span v-if="issue.code || issueWhere(issue)" class="text-muted ms-1 fs-12">
-                ({{ [issue.code, issueWhere(issue)].filter(Boolean).join(' · ') }})
-              </span>
+              <span v-if="issueWhere(issue)" class="text-muted ms-1 fs-12">({{ issueWhere(issue) }})</span>
             </li>
           </ul>
         </div>
         <CampaignSectionsTab
+          ref="sectionsTab"
+          :key="`sections:${campaign.id}`"
           :campaign="campaign"
           :editable="editable"
           @reload="refetch()"
+          @types-change="sectionTypes = $event"
           @live-errors="liveErrors = $event"
         />
         <CampaignBannersTab
+          :key="`banners:${campaign.id}`"
           :campaign="campaign"
           :editable="editable"
+          :section-types="sectionTypes"
+          @add-section="sectionsTab?.addSection('CAMPAIGN_BANNER')"
           @reload="refetch()"
           @live-errors="liveErrors = $event"
         />
@@ -219,9 +225,7 @@ const validationItems = computed(() => {
           </p>
           <div v-for="(item, idx) in validationItems" :key="idx" :class="`alert alert-${item.tone} py-2 mb-2 fs-13`">
             <div class="fw-medium">{{ item.issue.message }}</div>
-            <div class="fs-12 opacity-75">
-              {{ item.issue.code }}{{ issueWhere(item.issue) ? ` · ${issueWhere(item.issue)}` : '' }}
-            </div>
+            <div v-if="issueWhere(item.issue)" class="fs-12 opacity-75">{{ issueWhere(item.issue) }}</div>
           </div>
         </Card>
         <CampaignPreviewCard :campaign="campaign" />

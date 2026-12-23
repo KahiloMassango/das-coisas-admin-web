@@ -1,6 +1,6 @@
 <script setup>
 import { useQueryClient } from '@tanstack/vue-query'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { ApiError } from '../../api/client'
 import { campaignsApi } from '../../api/endpoints'
 import { ConflictBanner } from '../../components/ui'
@@ -13,9 +13,11 @@ const props = defineProps({
   editable: { type: Boolean, required: true },
 })
 
-const emit = defineEmits(['reload', 'live-errors'])
+const emit = defineEmits(['reload', 'live-errors', 'types-change'])
 
 const qc = useQueryClient()
+const editor = ref(null)
+defineExpose({ addSection: (type) => editor.value?.addToAllVariants(type) })
 
 const save = useApiMutation(
   (sections) => campaignsApi.replaceSections(props.campaign.id, sections, props.campaign.version),
@@ -51,11 +53,13 @@ function onReload() {
 <template>
   <ConflictBanner :error="save.error.value" :on-reload="onReload" />
   <SectionsEditor
-    :key="`${campaign.version}:${JSON.stringify(campaign.sections)}`"
+    ref="editor"
+    :key="JSON.stringify(campaign.sections)"
     :sections="campaign.sections"
     :editable="editable"
     :pending="save.isPending.value"
     :error="isInvalidError || isConflictError ? null : save.error.value"
     @save="(s) => save.mutate(s)"
+    @types-change="$emit('types-change', $event)"
   />
 </template>

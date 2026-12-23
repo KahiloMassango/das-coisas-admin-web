@@ -1,46 +1,51 @@
 <script setup>
+import { watch } from 'vue'
+import DestinationPicker from '../../components/deeplink/DestinationPicker.vue'
 import { Field } from '../../components/ui'
 import { inputCls } from '../../components/ui/helpers'
+import { MAX_DEEP_LINK, MESSAGE_DESTINATIONS } from '../../lib/deepLinks'
 
-const DEEP_LINK_PREFIXES = [
-  { label: 'Produto', prefix: 'ldc://product/' },
-  { label: 'Categoria', prefix: 'ldc://category/' },
-  { label: 'Loja', prefix: 'ldc://merchant/' },
-  { label: 'Campanha', prefix: 'ldc://campaign/' },
-  { label: 'Pesquisa', prefix: 'ldc://search/' },
-]
-
-defineProps({
-  label: { type: String, default: 'Deep link (opcional)' },
+const props = defineProps({
+  label: { type: String, default: 'Ao tocar, abrir (opcional)' },
   modelValue: { type: String, required: true },
   error: { type: String, default: undefined },
-  placeholder: { type: String, default: 'ldc://product/… ou ldc://campaign/…' },
+  /** Couriers and merchants do not use the Store App, so its destinations do not apply to them. */
+  storeApp: { type: Boolean, default: true },
 })
 
-defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue', 'incomplete'])
+
+watch(
+  () => props.storeApp,
+  (v) => {
+    if (!v) emit('incomplete', false)
+  },
+)
 </script>
 
 <template>
-  <Field :label="label" :error="error">
+  <Field v-if="storeApp" :label="label">
+    <DestinationPicker
+      :model-value="modelValue"
+      :types="MESSAGE_DESTINATIONS"
+      :error="error"
+      optional
+      @incomplete="$emit('incomplete', $event)"
+      @update:model-value="$emit('update:modelValue', $event)"
+    />
+  </Field>
+  <Field
+    v-else
+    :label="label"
+    :error="error"
+    hint="Os destinos da loja não existem na app deste público. Deixe vazio para apenas abrir a app."
+  >
     <input
       :class="inputCls(error)"
-      maxlength="300"
-      :placeholder="placeholder"
+      :maxlength="MAX_DEEP_LINK"
+      placeholder="Link (opcional)"
       :value="modelValue"
       @input="$emit('update:modelValue', $event.target.value)"
     />
-    <template #hint>
-      <span class="d-inline-flex flex-wrap gap-1 mt-1">
-        <button
-          v-for="p in DEEP_LINK_PREFIXES"
-          :key="p.prefix"
-          type="button"
-          class="btn btn-xs btn-light border py-0 px-2 fs-11"
-          @click="$emit('update:modelValue', p.prefix)"
-        >
-          {{ p.label }}
-        </button>
-      </span>
-    </template>
   </Field>
 </template>

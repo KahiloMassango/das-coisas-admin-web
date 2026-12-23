@@ -37,6 +37,7 @@ const maxImpressionsPerUser = ref(String(props.initial?.maxImpressionsPerUser ??
 const startsAt = ref(instantToLocalInput(props.initial?.startsAt))
 const endsAt = ref(instantToLocalInput(props.initial?.endsAt))
 const touched = ref(false)
+const linkIncomplete = ref(false)
 
 const createMutation = useApiMutation(inAppMessagesApi.create, {
   invalidate: [['in-app-messages']],
@@ -62,6 +63,7 @@ const startsIso = computed(() => localInputToInstant(startsAt.value))
 const endsIso = computed(() => localInputToInstant(endsAt.value))
 
 const localErrors = computed(() => ({
+  deepLink: linkIncomplete.value ? 'Escolha o destino ou “Nenhum”.' : undefined,
   title: !title.value.trim() ? 'Obrigatório.' : title.value.trim().length > 150 ? 'Máximo 150 caracteres.' : undefined,
   body: !body.value.trim() ? 'Obrigatório.' : body.value.trim().length > 1000 ? 'Máximo 1000 caracteres.' : undefined,
   maxImpressionsPerUser: !Number.isInteger(maxImpNum.value) || maxImpNum.value < 1 ? 'Inteiro >= 1.' : undefined,
@@ -180,7 +182,13 @@ function onReload() {
           </div>
         </div>
 
-        <DeepLinkField v-model="primaryDeepLink" label="Deep link do botão principal (opcional)" />
+        <DeepLinkField
+          v-model="primaryDeepLink"
+          label="O botão principal abre (opcional)"
+          :error="err('deepLink')"
+          :store-app="targetApp === 'STORE_APP'"
+          @incomplete="linkIncomplete = $event"
+        />
 
         <div class="row">
           <div class="col-md-4">

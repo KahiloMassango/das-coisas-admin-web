@@ -66,6 +66,7 @@ const saveToInbox = ref(true)
 const sendMode = ref('draft')
 const scheduledAt = ref('')
 const touched = ref(false)
+const linkIncomplete = ref(false)
 
 const confirmAction = ref(null)
 const detailCampaign = ref(null)
@@ -154,6 +155,7 @@ const scheduledInPast = computed(
 )
 
 const localErrors = computed(() => ({
+  deepLink: linkIncomplete.value ? 'Escolha o destino ou “Nenhum”.' : undefined,
   title: !title.value.trim() ? 'Obrigatório.' : title.value.trim().length > 150 ? 'Máximo 150 caracteres.' : undefined,
   body: !body.value.trim() ? 'Obrigatório.' : body.value.trim().length > 500 ? 'Máximo 500 caracteres.' : undefined,
   targetFilter:
@@ -265,7 +267,12 @@ function handleSubmit() {
           </div>
         </div>
 
-        <DeepLinkField v-model="deepLink" />
+        <DeepLinkField
+          v-model="deepLink"
+          :error="err('deepLink')"
+          :store-app="!['ALL_COURIERS', 'ALL_MERCHANTS'].includes(audience)"
+          @incomplete="linkIncomplete = $event"
+        />
 
         <div class="mb-3">
           <div class="d-flex align-items-center justify-content-between mb-1">

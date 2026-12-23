@@ -1,7 +1,9 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Card, ErrorAlert, Icon, Tabs } from '../../components/ui'
 import { SECTION_TYPES, sectionLabel, variantLabel } from '../../lib/labels'
+import SectionCatalogModal from './SectionCatalogModal.vue'
+import { sectionIcon } from './sectionCatalog'
 
 const VARIANTS = ['ALL', 'CONTROL', 'VARIANT_B']
 
@@ -34,20 +36,20 @@ const props = defineProps({
   error: { type: null, default: null },
 })
 
-defineEmits(['save'])
+const emit = defineEmits(['save', 'types-change'])
 
 const variant = ref('ALL')
 const draft = ref(toDraft(props.sections))
 const dragIndex = ref(null)
 const overIndex = ref(null)
-const adding = ref('')
+const adding = ref(false)
 
 const original = computed(() => JSON.stringify(fromDraft(toDraft(props.sections))))
 const dirty = computed(() => JSON.stringify(fromDraft(draft.value)) !== original.value)
 
 const rows = computed(() => draft.value[variant.value])
 const used = computed(() => new Set(rows.value.map((r) => r.sectionType)))
-const availableTypes = computed(() => SECTION_TYPES.filter((t) => !used.value.has(t)))
+const allUsed = computed(() => SECTION_TYPES.every((t) => used.value.has(t)))
 
 function setRows(next) {
   draft.value = { ...draft.value, [variant.value]: next }
@@ -69,11 +71,29 @@ function removeRow(key) {
   setRows(rows.value.filter((x) => x.key !== key))
 }
 
-function addRow() {
-  if (!adding.value) return
-  setRows([...rows.value, { key: nextKey(), sectionType: adding.value, title: '' }])
-  adding.value = ''
+const newRow = (sectionType) => ({ key: nextKey(), sectionType, title: '' })
+
+function addTypes(types) {
+  setRows([...rows.value, ...types.map(newRow)])
+  adding.value = false
 }
+
+/** Adds a section at the top of every variant in use: A/B variants replace "Todas" for their group. */
+function addToAllVariants(type) {
+  const next = { ...draft.value }
+  const inUse = VARIANTS.filter((v) => next[v].length > 0)
+  for (const v of inUse.length > 0 ? inUse : ['ALL']) {
+    if (!next[v].some((r) => r.sectionType === type)) next[v] = [newRow(type), ...next[v]]
+  }
+  draft.value = next
+}
+defineExpose({ addToAllVariants })
+
+watch(
+  draft,
+  (d) => emit('types-change', [...new Set(VARIANTS.flatMap((v) => d[v].map((r) => r.sectionType)))]),
+  { immediate: true },
+)
 
 function onDragStart(i, e) {
   dragIndex.value = i
@@ -141,7 +161,7 @@ function onDragEnd() {
     </p>
     <ErrorAlert v-if="error !== null && error !== undefined" :error="error" />
     <div v-if="rows.length === 0" class="text-muted text-center py-3 border rounded mb-3">
-      Sem secções nesta variante.
+      Sem secções nesta variante. Adicione as que quer mostrar na página inicial.
     </div>
     <div class="d-flex flex-column gap-2 mb-3">
       <div
@@ -157,10 +177,8 @@ function onDragEnd() {
       >
         <Icon v-if="editable" name="bx-grid-vertical" class="drag-handle text-muted fs-18" />
         <span class="badge bg-light text-dark">{{ i + 1 }}</span>
-        <div class="flex-grow-1 min-w-0">
-          <div class="fw-medium">{{ sectionLabel(r.sectionType) }}</div>
-          <code class="fs-11 text-muted">{{ r.sectionType }}</code>
-        </div>
+        <Icon :name="sectionIcon(r.sectionType)" class="fs-18 text-muted" />
+        <div class="flex-grow-1 min-w-0 fw-medium">{{ sectionLabel(r.sectionType) }}</div>
         <input
           class="form-control form-control-sm"
           style="max-width: 220px"
@@ -190,15 +208,22 @@ function onDragEnd() {
         </div>
       </div>
     </div>
-    <div v-if="editable" class="d-flex gap-2">
-      <select v-model="adding" class="form-select form-select-sm">
-        <option value="">Adicionar secção…</option>
-        <option v-for="t in availableTypes" :key="t" :value="t">{{ sectionLabel(t) }}</option>
-      </select>
-      <button type="button" class="btn btn-sm btn-soft-primary text-nowrap" :disabled="!adding" @click="addRow">
-        <Icon name="bx-plus" /> Adicionar
-      </button>
-    </div>
+    <button
+      v-if="editable"
+      type="button"
+      class="btn btn-sm btn-soft-primary"
+      :disabled="allUsed"
+      @click="adding = true"
+    >
+      <Icon name="bx-plus" /> {{ allUsed ? 'Todas as secções adicionadas' : 'Adicionar secções' }}
+    </button>
     <div v-if="editable && dirty" class="text-warning fs-12 mt-2">Alterações por guardar.</div>
+    <SectionCatalogModal
+      v-if="adding"
+      :used="used"
+      :variant-name="variantLabel(variant)"
+      @close="adding = false"
+      @add="addTypes"
+    />
   </Card>
 </template>
