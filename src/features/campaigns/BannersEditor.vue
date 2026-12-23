@@ -12,13 +12,22 @@ let seq = 0
 const toRows = (banners) =>
   [...banners]
     .sort((a, b) => a.position - b.position)
-    .map((b) => ({ key: `b${++seq}`, imageUrl: b.imageUrl, deepLink: b.deepLink, altText: b.altText }))
+    .map((b) => ({
+      key: `b${++seq}`,
+      imageUrl: b.imageUrl,
+      deepLink: b.deepLink,
+      altText: b.altText,
+      subtitle: b.subtitle ?? '',
+      ctaLabel: b.ctaLabel ?? '',
+    }))
 
 const fromRows = (rows) =>
   rows.map((r, position) => ({
     imageUrl: r.imageUrl.trim(),
     deepLink: r.deepLink.trim(),
     altText: r.altText.trim(),
+    subtitle: r.subtitle.trim() || null,
+    ctaLabel: r.ctaLabel.trim() || null,
     position,
   }))
 
@@ -47,7 +56,7 @@ const problems = computed(() =>
       : r.deepLink.trim().length > MAX_DEEP_LINK
         ? 'O texto é demasiado longo.'
         : undefined,
-    altText: !r.altText.trim() ? 'Descreva a imagem.' : undefined,
+    altText: !r.altText.trim() ? 'Escreva o título do banner.' : undefined,
   })),
 )
 const invalid = computed(() => problems.value.some((p) => p.imageUrl || p.deepLink || p.altText))
@@ -70,7 +79,7 @@ function removeRow(key) {
 }
 
 function addBanner() {
-  rows.value = [...rows.value, { key: `b${++seq}`, imageUrl: '', deepLink: '', altText: '' }]
+  rows.value = [...rows.value, { key: `b${++seq}`, imageUrl: '', deepLink: '', altText: '', subtitle: '', ctaLabel: '' }]
 }
 
 function setUploading(key, active) {
@@ -146,7 +155,7 @@ function save() {
               :disabled="!editable"
               @update:model-value="update(r.key, { deepLink: $event })"
             />
-            <label class="form-label fs-13 mb-1" :for="`alt-${r.key}`">Descrição da imagem</label>
+            <label class="form-label fs-13 mb-1" :for="`alt-${r.key}`">Título</label>
             <input
               :id="`alt-${r.key}`"
               :class="`form-control form-control-sm${touched && problems[i]?.altText ? ' is-invalid' : ''}`"
@@ -157,6 +166,28 @@ function save() {
               @input="update(r.key, { altText: $event.target.value })"
             />
             <div v-if="touched && problems[i]?.altText" class="invalid-feedback">{{ problems[i].altText }}</div>
+            <label class="form-label fs-13 mb-1 mt-3" :for="`subtitle-${r.key}`">Descrição (opcional)</label>
+            <input
+              :id="`subtitle-${r.key}`"
+              class="form-control form-control-sm"
+              placeholder="Ex.: Tecidos leves para os dias quentes"
+              maxlength="120"
+              :value="r.subtitle"
+              :disabled="!editable"
+              @input="update(r.key, { subtitle: $event.target.value })"
+            />
+            <div class="form-text fs-12">Se ficar vazia, o banner não mostra descrição.</div>
+            <label class="form-label fs-13 mb-1 mt-3" :for="`cta-${r.key}`">Texto do botão (opcional)</label>
+            <input
+              :id="`cta-${r.key}`"
+              class="form-control form-control-sm"
+              placeholder="Ex.: Ver colecção"
+              maxlength="30"
+              :value="r.ctaLabel"
+              :disabled="!editable"
+              @input="update(r.key, { ctaLabel: $event.target.value })"
+            />
+            <div class="form-text fs-12">Se ficar vazio, é usado o texto do tema, quando o tema tem botão.</div>
           </div>
           <div v-if="editable" class="btn-group-vertical btn-group-sm align-self-start">
             <button type="button" class="btn btn-light" :disabled="i === 0" aria-label="Subir" @click="move(i, -1)">
