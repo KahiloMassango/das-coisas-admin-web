@@ -1,7 +1,7 @@
 <script setup>
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
-import { categoriesApi, usersApi } from '../../api/endpoints'
+import { categoriesApi, geoApi, usersApi } from '../../api/endpoints'
 import { Badge, Field, Icon, Spinner } from '../../components/ui'
 import { inputCls } from '../../components/ui/helpers'
 import { fullName } from '../../lib/format'
@@ -28,7 +28,6 @@ const emit = defineEmits(['audience-change', 'filter-change'])
 
 const userSearch = ref('')
 const selectedLabels = ref({})
-const provinceInput = ref('')
 const debouncedSearch = useDebounced(userSearch, 300)
 
 const { data: usersData, isFetching: usersFetching } = useQuery({
@@ -44,10 +43,30 @@ const { data: categoriesTree, isLoading: categoriesLoading } = useQuery({
   staleTime: 300_000,
 })
 
+const {
+  data: provincesData,
+  isLoading: provincesLoading,
+  error: provincesError,
+  refetch: refetchProvinces,
+} = useQuery({
+  queryKey: ['geo', 'provinces'],
+  queryFn: geoApi.provinces,
+  enabled: computed(() => props.audience === 'SEGMENT'),
+  staleTime: 300_000,
+})
+
 const categories = computed(() => flattenCategories(categoriesTree.value ?? []))
 const selectedUserIds = computed(() => props.filter.userIds ?? [])
 const selectedCategoryIds = computed(() => props.filter.interestCategoryIds ?? [])
 const selectedProvinceIds = computed(() => props.filter.provinceIds ?? [])
+// Ids typed by hand before this list existed may match no province; keep them visible so they can be removed.
+const provinces = computed(() => {
+  const known = [...(provincesData.value ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'pt'))
+  const unknown = selectedProvinceIds.value
+    .filter((id) => !known.some((p) => p.id === id))
+    .map((id) => ({ id, name: `Província desconhecida (${id.slice(0, 8)})` }))
+  return [...known, ...unknown]
+})
 
 function addUser(id, label) {
   if (!id || selectedUserIds.value.includes(id)) return
@@ -67,19 +86,11 @@ function toggleCategory(id) {
   emit('filter-change', { ...props.filter, interestCategoryIds: next })
 }
 
-function addProvinceIds() {
-  const parts = provinceInput.value
-    .split(/[\s,;]+/)
-    .map((s) => s.trim())
-    .filter(Boolean)
-  if (parts.length === 0) return
-  const merged = Array.from(new Set([...selectedProvinceIds.value, ...parts]))
-  emit('filter-change', { ...props.filter, provinceIds: merged })
-  provinceInput.value = ''
-}
-
-function removeProvince(pid) {
-  emit('filter-change', { ...props.filter, provinceIds: selectedProvinceIds.value.filter((x) => x !== pid) })
+function toggleProvince(id) {
+  const next = selectedProvinceIds.value.includes(id)
+    ? selectedProvinceIds.value.filter((x) => x !== id)
+    : [...selectedProvinceIds.value, id]
+  emit('filter-change', { ...props.filter, provinceIds: next })
 }
 
 function userOptionLabel(u) {
@@ -227,32 +238,30 @@ function userOptionLabel(u) {
       </div>
 
       <div>
-        <label class="form-label fs-13 mb-1">IDs de províncias (opcional)</label>
-        <div class="input-group input-group-sm mb-1">
-          <input
-            v-model="provinceInput"
-            class="form-control"
-            placeholder="UUID(s) separados por vírgula…"
-            @keydown.enter.prevent="addProvinceIds"
-          />
-          <button type="button" class="btn btn-soft-primary" @click="addProvinceIds">Adicionar</button>
+        <label class="form-label fs-13 mb-1">Províncias ({{ selectedProvinceIds.length }})</label>
+        <div v-if="provincesLoading" class="fs-12 text-muted">A carregar províncias…</div>
+        <div v-else-if="provincesError" class="fs-12 text-danger">
+          Não foi possível carregar as províncias.
+          <button type="button" class="btn btn-link btn-sm p-0 fs-12 align-baseline" @click="refetchProvinces()">
+            Tentar de novo
+          </button>
         </div>
-        <div v-if="selectedProvinceIds.length > 0" class="d-flex flex-wrap gap-1 mt-1">
-          <span
-            v-for="pid in selectedProvinceIds"
-            :key="pid"
-            class="badge badge-soft-secondary d-inline-flex align-items-center gap-1"
-          >
-            <code>{{ pid.slice(0, 8) }}</code>
-            <button
-              type="button"
-              class="btn-close"
-              style="font-size: 0.55rem"
-              aria-label="Remover província"
-              @click="removeProvince(pid)"
-            />
-          </span>
+        <div v-else class="border rounded bg-body p-2" style="max-height: 130px; overflow-y: auto">
+          <div class="row g-1">
+            <div v-for="p in provinces" :key="p.id" class="col-sm-6">
+              <label class="form-check form-check-sm mb-0 fs-12 cursor-pointer">
+                <input
+                  type="checkbox"
+                  class="form-check-input"
+                  :checked="selectedProvinceIds.includes(p.id)"
+                  @change="toggleProvince(p.id)"
+                />
+                <span class="form-check-label">{{ p.name }}</span>
+              </label>
+            </div>
+          </div>
         </div>
+        <div class="form-text fs-12">Sem nenhuma seleccionada, inclui todas as províncias.</div>
       </div>
     </div>
   </div>

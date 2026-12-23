@@ -182,6 +182,11 @@ export const usersApi = {
   updateStatus: (id, isActive) => api.patch(`/admin/users/${id}/status`, { isActive }),
 }
 
+// ---------- geography (public) ----------
+export const geoApi = {
+  provinces: () => api.get('/geo/provinces'),
+}
+
 // ---------- engagement (FCM push campaigns & in-app messages) ----------
 export const pushCampaignsApi = {
   list: (f) => api.get('/admin/notifications/campaigns', f),
