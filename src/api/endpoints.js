@@ -121,6 +121,10 @@ export const campaignsApi = {
     api.put(`/admin/campaigns/${id}/sections`, sections, version !== undefined ? { version } : undefined),
   replaceBanners: (id, banners, version) =>
     api.put(`/admin/campaigns/${id}/banners`, banners, version !== undefined ? { version } : undefined),
+  /** `variantBPercent: null` turns the A/B test off. */
+  updateExperiment: (id, variantBPercent, version) =>
+    api.put(`/admin/campaigns/${id}/experiment`, { variantBPercent, version }),
+  experimentResults: (id) => api.get(`/admin/campaigns/${id}/experiment-results`),
   validate: (id) => api.post(`/admin/campaigns/${id}/validate`),
   preview: (id, simulateVariant, simulateAt) =>
     api.post(`/admin/campaigns/${id}/preview`, { simulateVariant, simulateAt }),
@@ -152,7 +156,8 @@ export const reviewsApi = {
 export const analyticsApi = {
   overview: (from, to) => api.get('/admin/analytics/overview', { from, to }),
   sections: (from, to, variant) => api.get('/admin/analytics/sections', { from, to, variant }),
-  searches: (from, to, limit) => api.get('/admin/analytics/searches', { from, to, limit }),
+  // Not "/searches": ad blockers (EasyPrivacy) block "/analytics/searches?".
+  searches: (from, to, limit) => api.get('/admin/analytics/search-terms', { from, to, limit }),
 }
 
 // ---------- notifications (ADMIN_ALERT inbox, decision #88) ----------
