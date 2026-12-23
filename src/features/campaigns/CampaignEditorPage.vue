@@ -10,8 +10,10 @@ import { themeLabel } from '../../lib/labels'
 import CampaignBannersTab from './CampaignBannersTab.vue'
 import CampaignConfirmModal from './CampaignConfirmModal.vue'
 import CampaignDetailsCard from './CampaignDetailsCard.vue'
+import CampaignExperimentCard from './CampaignExperimentCard.vue'
 import CampaignPreviewCard from './CampaignPreviewCard.vue'
 import CampaignSectionsTab from './CampaignSectionsTab.vue'
+import ExperimentResultsCard from './ExperimentResultsCard.vue'
 import { campaignActions, detailsFrom, hasEnded, issueWhere, startsLater } from './campaignDetails'
 
 const route = useRoute()
@@ -188,6 +190,12 @@ const validationItems = computed(() => {
             </li>
           </ul>
         </div>
+        <CampaignExperimentCard
+          :key="`experiment:${campaign.id}:${campaign.status}:${campaign.variantBPercent}`"
+          :campaign="campaign"
+          :editable="editable"
+          @reload="refetch()"
+        />
         <CampaignSectionsTab
           ref="sectionsTab"
           :key="`sections:${campaign.id}`"
@@ -226,6 +234,7 @@ const validationItems = computed(() => {
             <div v-if="issueWhere(item.issue)" class="fs-12 opacity-75">{{ issueWhere(item.issue) }}</div>
           </div>
         </Card>
+        <ExperimentResultsCard v-if="campaign.experimentStartedAt" :campaign="campaign" />
         <CampaignPreviewCard :campaign="campaign" />
       </div>
     </div>

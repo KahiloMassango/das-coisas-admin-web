@@ -12,11 +12,12 @@ const props = defineProps({
 
 const qrVariant = ref('')
 const qrAt = ref('')
+const hasExperiment = computed(() => props.campaign.variantBPercent != null)
 const preview = ref(null)
 const now = ref(Date.now())
 
 const createQr = useApiMutation(
-  () => campaignsApi.preview(props.campaign.id, qrVariant.value || null, localInputToInstant(qrAt.value)),
+  () => campaignsApi.preview(props.campaign.id, (hasExperiment.value && qrVariant.value) || null, localInputToInstant(qrAt.value)),
   {
     onSuccess: (res) => {
       preview.value = res
@@ -52,7 +53,7 @@ const remaining = computed(() =>
       a versão guardada desta campanha com a faixa “PRÉ-VISUALIZAÇÃO” e sem registo de analytics.
     </p>
     <div class="row g-2 mb-3">
-      <div class="col-sm-6">
+      <div v-if="hasExperiment" class="col-sm-6">
         <label class="form-label fs-13 mb-1">Variante simulada</label>
         <select v-model="qrVariant" class="form-select form-select-sm">
           <option value="">Automática</option>

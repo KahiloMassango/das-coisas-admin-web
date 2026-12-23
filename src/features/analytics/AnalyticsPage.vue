@@ -47,6 +47,7 @@ const {
   data: searches,
   isLoading: searchesLoading,
   error: searchesError,
+  refetch: refetchSearches,
 } = useQuery({
   queryKey: computed(() => ['analytics', 'searches', range.value, searchLimit.value]),
   queryFn: () => analyticsApi.searches(range.value.from, range.value.to, searchLimit.value),
@@ -236,7 +237,7 @@ const SORT_COLS = [
         </template>
         <Loading v-if="searchesLoading" />
         <div v-else-if="searchesError" class="p-3">
-          <ErrorAlert :error="searchesError" />
+          <ErrorAlert :error="searchesError" :on-retry="() => refetchSearches()" />
         </div>
         <Empty v-else-if="(searches?.top ?? []).length === 0" icon="bx-search" title="Sem pesquisas no período" />
         <div v-else class="table-responsive">
@@ -265,7 +266,9 @@ const SORT_COLS = [
     </div>
     <div class="col-xl-5">
       <Card title="Pesquisas sem resultados" no-body>
-        <Empty v-if="(searches?.zeroResult ?? []).length === 0" icon="bx-check-circle" title="Nenhuma pesquisa sem resultados" />
+        <Loading v-if="searchesLoading" />
+        <div v-else-if="searchesError" class="p-3 text-muted">Não foi possível carregar estes dados.</div>
+        <Empty v-else-if="(searches?.zeroResult ?? []).length === 0" icon="bx-check-circle" title="Nenhuma pesquisa sem resultados" />
         <div v-else class="table-responsive">
           <table class="table table-sm align-middle mb-0">
             <thead class="bg-light-subtle">

@@ -55,6 +55,8 @@ function onReload() {
     ref="editor"
     :key="JSON.stringify(campaign.sections)"
     :sections="campaign.sections"
+    :experiment="campaign.variantBPercent != null"
+    :measuring="campaign.status === 'PUBLISHED'"
     :editable="editable"
     :pending="save.isPending.value"
     :error="isInvalidError || isConflictError ? null : save.error.value"
